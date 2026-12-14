@@ -24,7 +24,7 @@ def evaluate(saved, cfg):
         for label, (lo, hi) in INTERVALS.items():
             for regime, mask in (("all", np.ones(len(y), dtype=bool)), ("zero", y == 0), ("positive", y > 0)):
                 scores = summarize_interval(y[mask], data[lo].to_numpy()[mask], data[hi].to_numpy()[mask], nominal)
-                intervals.append({**meta, "method": label, "regime": regime, "n": mask.sum(), "fraction": mask.mean(), **scores})
+                intervals.append({**meta, "method": label, "regime": regime, "n": mask.sum(), "fraction": mask.mean(),**scores})
         for name, q in QUANTILES.items():
             pred = data[name].to_numpy()
             raw = data[f"{name}_raw"].to_numpy()
@@ -32,11 +32,11 @@ def evaluate(saved, cfg):
                               "pinball": pinball(y, pred, q).mean(), "pinball_raw": pinball(y, raw, q).mean(),
                               "empirical_strict_below": (y < pred).mean(), "empirical_at_or_below": (y <= pred).mean()})
         for m in POINTS:
-            points.append({**meta, "model": m, "n": len(y), **point_summary(y, data[m].to_numpy())})
+            points.append({**meta, "model": m, "n": len(y),**point_summary(y, data[m].to_numpy())})
         if key[-1] == "test":
             ref = interval_values(y, data.P10, data.P90, nominal)
             cqr = interval_values(y, data.CQR_lower, data.CQR_upper, nominal)
-            bootstrap.extend({**meta, **r} for r in paired_blocks(ref, cqr, cfg["bootstrap"], cfg["seed"]))
+            bootstrap.extend({**meta,**r} for r in paired_blocks(ref, cqr, cfg["bootstrap"], cfg["seed"]))
     return {"interval_metrics": pd.DataFrame(intervals), "quantile_metrics": pd.DataFrame(quantiles),
             "point_metrics": pd.DataFrame(points), "interval_block_bootstrap": pd.DataFrame(bootstrap),
             "quantile_constraint_summary": pd.DataFrame(crossing)}

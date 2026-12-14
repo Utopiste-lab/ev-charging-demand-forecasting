@@ -170,28 +170,28 @@ The official runner checks the existing data SHA-256 and split ledger. Verificat
         f"{site_stats['zero_hours']:,} | {site_stats['max_starts_in_one_hour']} |"
         for site, site_stats in provenance["sites"].items()
     ]
-    baseline = f"""# Stage 3 数据口径与统一一小时基准
+    baseline = f"""# Stage 3 data definition and unified one-hour benchmark
 
-## 数据口径
+## Data definition
 
-目标为 **Hourly Recorded Session-Start Counts**。按归档文件名的会话开始时间，统计每个站点在左闭右开小时区间内的记录数。每个归档 CSV 包含一个源会话的多条遥测。运营覆盖和物理车辆到达需要独立证据。
+The target is **Hourly Recorded Session-Start Counts**. Based on the session start time of the archive file name, count the number of records for each site in the left-closed-right-open hour interval. Each archived CSV contains multiple pieces of telemetry for a source session. Independent evidence of operational coverage and physical vehicle arrival is required.
 
-`data/processed/hourly_counts_v1.csv` 保持原始站点、时间戳、计数和行序。字段为 `site`、`timestamp`、`session_start_count`、`clock_basis`、`timezone_status`、`coverage_status`、`is_first_hour` 和 `is_last_hour`。时间为 `source_clock`，时区和运营覆盖均为 `unknown`。所有零值及峰值保留于原视图。首尾小时可能只覆盖部分时段，经验证的边界策略仅限制实验样本。
+`data/processed/hourly_counts_v1.csv` maintains original site, timestamp, count and row order. The fields are `site`, `timestamp`, `session_start_count`, `clock_basis`, `timezone_status`, `coverage_status`, `is_first_hour` and `is_last_hour`. The time is `source_clock`, and the time zone and operational coverage are `unknown`. All zero values and peak values remain in the original view. The first and last hours may only cover part of the period, and the proven boundary strategy only limits the experimental sample.
 
-| 站点 | 小时 | 起点 | 末小时 | 零小时 | 峰值 |
+| site | hour | start | last hour | zero hour | peak |
 |---|---:|---|---|---:|---:|
 {chr(10).join(site_rows)}
 
-`data/processed/data_provenance.json` 记录 v1 创建时的输入和配置指纹。当前实验使用统一协议的配置，小时视图及其原始溯源文件保持原样。
+`data/processed/data_provenance.json` records input and configuration fingerprints when v1 was created. The current experiment uses the configuration of the unified protocol, and the hourly view and its original traceability files remain intact.
 
-## 正式一小时基准
+## Official one hour benchmark
 
-Caltech 使用与完整比较相同的 {fit.n_test:,} 个测试目标，范围为 {seasonal.test_start} 至 {seasonal.test_end}。Ridge 先在 {fit.n_train:,} 个训练样本上拟合每个候选，在 {fit.n_validation:,} 个验证样本上按原始 MAE 选优，再将 StandardScaler 与 Ridge 从头拟合于同一组 {fit.n_final_refit:,} 个符合时序的最终样本。选中 alpha 为 **{json.loads(summary.at[('Ridge Regression', 'raw'), 'parameters'])['alpha']:g}**。Seasonal Naive 取前 24 小时对应计数。截断版保留为独立预测版本。
+Caltech uses the same {fit.n_test:,} test targets as the full comparison, ranging from {seasonal.test_start} to {seasonal.test_end}. Ridge first fits each candidate on {fit.n_train:,} training samples, selects the best ones according to the original MAE on {fit.n_validation:,} verification samples, and then fits StandardScaler and Ridge from scratch to the same set of {fit.n_final_refit:,} final samples that meet the time series. Select alpha is **{json.loads(summary.at[('Ridge Regression', 'raw'), 'parameters'])['alpha']:g}**. Seasonal Naive takes the corresponding count of the previous 24 hours. The clipped version is retained as an independent prediction version.
 
 {score_header}
 {chr(10).join(baseline_rows)}
 
-正式基准文件为 [baseline_1h_unified.csv](../results/metrics/baseline_1h_unified.csv) 和 [baseline_predictions.csv](../results/tables/baseline_predictions.csv)，均由[完整统一实验](03_tree_models_1h.md)的结果筛出。旧 Stage 2 指标仅属于历史审查。基准入口调用统一运行器：
+The official benchmark files are [baseline_1h_unified.csv](../results/metrics/baseline_1h_unified.csv) and [baseline_predictions.csv](../results/tables/baseline_predictions.csv)], both filtered out by the results of [complete unified experiment](03_tree_models_1h.md). Old Stage 2 metrics are subject to historical review only. The benchmark entry calls the unified runner:
 
 ```powershell
 python -B experiments/01_baseline_and_ridge/run_baseline.py --verify

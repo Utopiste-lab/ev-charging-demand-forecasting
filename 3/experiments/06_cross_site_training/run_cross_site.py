@@ -187,7 +187,7 @@ def main():
                 target_naive[tgt] = forecast["Seasonal Naive"][0]
             grids.extend(trials)
             verified.extend(verification)
-            causal.extend({**meta, **record} for record in proof)
+            causal.extend({**meta,**record} for record in proof)
             frozen.append((meta, (target, forecast, learned, verification), data, ledger, payload))
             params = {r["model"]: json.loads(r["selected_hyperparameters"]) for r in verification}
             print(f"{direction} {h}h complete, selection/refit site {src}: {params}", flush=True)

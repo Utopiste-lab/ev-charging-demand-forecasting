@@ -1,22 +1,22 @@
-# Experiment 08 自适应混合充电需求预测
+# Experiment 08 Adaptive Hybrid Charging Demand Forecast
 
-## 研究问题与设定
+## Research questions and settings
 
-Experiment 07 显示 Seasonal Naive 的 MAE 强，两个站点零值比例差异明显，Hurdle 和季节修正的排名随站点、跨度和需求组变化。本实验检验样本级门控是否能利用这种互补性。专家为 Seasonal Naive y(t+h−24)、期望 Hurdle pμ 的最终截断版、季节值加带符号残差的最终截断版。保留两种专家的原始值；中位数 Hurdle 作为独立诊断。既有 34 个特征、完成小时释放规则、1/3/6/24h 直接预测及边界排除规则均沿用。
+Experiment 07 shows that the MAE of Seasonal Naive is strong, the zero value ratios of the two sites differ significantly, and the rankings of Hurdle and Seasonal Correction vary with site, horizon, and demand group. This experiment examines whether sample-level gating can exploit this complementarity. The experts are Seasonal Naive y(t+h−24), the final clipped version of the expected Hurdle pμ, the final clipped version of the seasonal value plus the signed residual. The raw values from both experts are retained; the median Hurdle serves as an independent diagnosis. The existing 34 features, completion hour release rules, 1/3/6/24h direct prediction and boundary exclusion rules are all used.
 
-混合预测为 Σᵢwᵢŷᵢ，w≥0 且 Σw=1。等权为固定对照。静态权重在 0.05 间隔的单纯形网格上最小化 OOF MAE 加等权收缩惩罚 λ||w−1/3||²，再按官方验证 MAE 选 λ。规则门控按 Hurdle 的预测概率划分高低组，权重只从对应 OOF 行拟合，阈值由验证 MAE 选择。学习门控用线性 logits 或 6 单元 tanh 层，softmax 输出；输入为专家值、发生概率和已有的历史/日历特征。以 sqrt(e²+0.01²) 平滑绝对误差并加 L2，复杂度和惩罚按精确验证 MAE 选择。线性门从零开始，非线性门使用固定种子。最佳单专家同样按验证 MAE 选出。
+The hybrid prediction is Σᵢwᵢŷᵢ, w≥0 and Σw=1. Equal weight is a fixed control. The static weights minimize the OOF MAE on a 0.05-interval simplex grid plus an equal-weighted shrinkage penalty λ||w−1/3||², and then select λ according to the official validation MAE. Rule gating divides high and low groups according to Hurdle's predicted probability, weights are only fitted from corresponding OOF rows, and thresholds are selected by validation MAE. Learning gating uses linear logits or 6-unit tanh layers, softmax output; inputs are expert values, occurrence probabilities, and existing historical/calendar features. Smooth the absolute error by sqrt(e²+0.01²) and add L2, the complexity and penalty are chosen according to the exact validation MAE. Linear gates start from scratch, nonlinear gates use a fixed seed. The best single expert is also selected based on the validation MAE.
 
-## 时间顺序与适配
+## Chronological order and adaptation
 
-主 OOF 从训练期 45% 暖启动后开始，划分 4 个预测块。在首块前再划分 504h 前缀验证窗口选择 OOF 专家配置，相关标签均先于首块发布。每块用已释放的更早训练标签扩展拟合，移除 h−1 个未释放标签。门控只拟合 OOF 预测和标签。正式验证专家用训练行拟合，最终专家从头用合规训练加验证标签拟合，门控冻结。另用 3/5 个 OOF 块和种子 [7, 19, 42] 检查敏感性，固定主门架构和超参数。
+The main OOF starts after the 45% warm start of the training period and is divided into 4 prediction blocks. Before the first block, the 504h prefix validation window is divided and the OOF expert configuration is selected. The relevant labels are released before the first block. Each block expands the fit with released earlier training labels, removing h−1 unreleased labels. Gating only fits OOF predictions and labels. Formal verification experts use training lines to fit, and finally experts use compliance training and validation labels to fit from scratch, and the gates are frozen. Another 3/5 OOF blocks and seeds [7, 19, 42] were used to check the sensitivity, fixing the main gate architecture and hyperparameters.
 
-Caltech 使用完整历史，JPL 及双向迁移使用共同历史；迁移损失用相同日历的 Caltech 或 JPL 同站对照。跨站只用源站拟合与选参，目标站已完成的历史构造输入。单列的 target pretest calibration 仅用目标站已释放的验证标签拟合三个正则化 logit 偏移量。生成该校准输入的专家只拟合源站初始训练，配置在源站验证结束后确定，因此该步骤属于测试发布前的回溯校准。目标测试参与事后评分。
+Caltech uses the complete history, and JPL and bidirectional migrations use the common history; transfer losses are compared with the Caltech or JPL site of the same calendar. Cross-site only uses the source site fitting and parameter selection, and the target site’s completed historical structure input. The single-column target pretest calibration fits three regularized logit offsets with only the released validation labels of the target station. The expert who generates this calibration input only fits the initial training of the source station, and the configuration is determined after the source station verification is completed, so this step is a retrospective calibration before the test is released. Targeted test participation post hoc scoring.
 
-## 固定窗结果
+## Fixed window results
 
-数值为 MAE / RMSE，胜者从此表相关的新方法、专家和对照中选择。每设定均有 3,383 个共同目标小时。CSV 另列 R²、平均预测偏差、零/正值分组、验证分数和相对改善百分比；相对改善的正值代表误差下降。
+Values are MAE/RMSE and the winner is chosen from new methods, experts and controls relevant to this table. Each setting has 3,383 common target hours. The CSV also lists R², average prediction deviation, zero/positive value grouping, validation score, and relative improvement percentage; a positive value for relative improvement represents a decrease in error.
 
-| 设定 | 跨度 | 季节 | 验证最佳专家 | 静态优化 | 规则门 | 完整自适应 | 最低 MAE | 最低 RMSE |
+| Settings | Span | Season | Verify Best Expert | Static Optimization | Rule Gate | Full Adaptation | Minimum MAE | Minimum RMSE |
 |---|---|---|---|---|---|---|---|---|
 | Caltech full | 1 | 0.2782 / 0.7124 | 0.2782 / 0.7124 | 0.2841 / 0.5524 | 0.2814 / 0.7106 | 0.2572 / 0.5779 | Adaptive full | Static optimized |
 | Caltech full | 3 | 0.2782 / 0.7124 | 0.2782 / 0.7124 | 0.3476 / 0.6883 | 0.3331 / 0.7226 | 0.2935 / 0.6667 | Seasonal Naive | Adaptive full |
@@ -39,11 +39,11 @@ Caltech 使用完整历史，JPL 及双向迁移使用共同历史；迁移损�
 | JPL → Caltech | 6 | 0.2782 / 0.7124 | 0.2782 / 0.7124 | 0.6372 / 0.9993 | 0.5734 / 0.9137 | 0.3822 / 0.6495 | Seasonal Naive | Adaptive target-calibrated |
 | JPL → Caltech | 24 | 0.2782 / 0.7124 | 0.2782 / 0.7124 | 0.7845 / 1.1803 | 0.7237 / 1.1794 | 0.4725 / 0.8336 | Seasonal Naive | Seasonal Naive |
 
-完整门在固定窗 Caltech 的 MAE 优势集中于 1h，在 JPL 同站四个跨度均降低了三个原始专家中的最小 MAE。JPL 的静态优化和规则门在四个跨度的 RMSE 都低于完整门。在固定窗之外，完整门与静态权重的相对结果可随窗口变化，见下文。
+The MAE advantage for Full gates over fixed windows Caltech is concentrated at 1h, with the smallest MAE reduction among the three original specialists at all four horizons at the same station at JPL. Both the Optimized static and regular gates of JPL have lower RMSE than the full gate at four horizons. Outside of fixed windows, the relative results of full gates and static weights can vary with the window, see below.
 
-**独立中位数对照。** 主门在本实验预定三个专家之间混合。单独训练的中位数 Hurdle 在 19/20 个固定窗设定–跨度中取得比完整门更低的 MAE。Caltech 同站的恒零对照更低，且 Caltech p>0.5 组的经验中位数覆盖存在偏差。因此同时检查 MAE、RMSE、分组覆盖和正需求误差。详见 Experiment 07 补充报告。
+**Independent median comparison.** The main gate is mixed between the three experts scheduled for this experiment. Median Hurdle trained alone achieves lower MAE than the full gate in 19/20 fixed window settings–span. Constant-zero controls at Caltech peers were lower, and there was a bias in empirical median coverage for the Caltech p>0.5 group. Therefore MAE, RMSE, group coverage and positive demand error are checked simultaneously. See Experiment 07 supplementary report for details.
 
-| 设定 | 跨度 | 中位数 MAE | 中位数 RMSE | 恒零 MAE | 恒零 RMSE | 完整门 MAE |
+| Settings | Span | Median MAE | Median RMSE | Constant zero MAE | Constant zero RMSE | Full gate MAE |
 |---|---|---|---|---|---|---|
 | Caltech full | 1 | 0.182678 | 0.565016 | 0.177949 | 0.565539 | 0.257248 |
 | Caltech full | 3 | 0.198049 | 0.597066 | 0.177949 | 0.565539 | 0.293472 |
@@ -66,11 +66,11 @@ Caltech 使用完整历史，JPL 及双向迁移使用共同历史；迁移损�
 | JPL → Caltech | 6 | 0.258351 | 0.679065 | 0.177949 | 0.565539 | 0.382196 |
 | JPL → Caltech | 24 | 0.213716 | 0.596819 | 0.177949 | 0.565539 | 0.472528 |
 
-## 门控行为与消融
+## Gating behavior and ablation
 
-下表比较全体、真实零/正需求（仅事后）及预测概率两组的权重。相邻变化是权重向量 L1 距离除以 2。末列是某个专家获得至少 95% 权重的最大小时占比。均值随具体小时、星期及跨度变化的完整分组分位数在权重汇总表。
+The table below compares the weights for the two groups of overall, true zero/positive demand (ex post only), and predicted probability. The neighbor change is the weight vector L1 distance divided by 2. The last column is the maximum proportion of hours in which an expert received at least 95% weight. The full grouped quantiles of the mean as a function of specific hours, days, and spans are in the weight summary table.
 
-| 设定 | 跨度 | 权重最高专家 | 均值 | 季节零值 | 季节正值 | Hurdle 低 p | Hurdle 高 p | 相邻变化 | ≥95%占比 |
+| Setting | Span | Expert with the highest weight | Mean | Seasonal zero value | Seasonal positive value | Hurdle low p | Hurdle high p | Adjacent changes | ≥95% proportion |
 |---|---|---|---|---|---|---|---|---|---|
 | Caltech full | 1 | Seasonal Naive | 0.79 | 0.81 | 0.69 | 0.11 | 0.33 | 0.102 | 3.5% |
 | Caltech full | 3 | Seasonal Naive | 0.77 | 0.78 | 0.67 | 0.17 | 0.39 | 0.117 | 14.2% |
@@ -93,7 +93,7 @@ Caltech 使用完整历史，JPL 及双向迁移使用共同历史；迁移损�
 | JPL → Caltech | 6 | Seasonal Naive | 0.45 | 0.46 | 0.38 | 0.32 | 0.20 | 0.175 | 4.5% |
 | JPL → Caltech | 24 | Seasonal Naive | 0.59 | 0.60 | 0.48 | 0.21 | 0.28 | 0.204 | 15.9% |
 
-| 设定 | 真实组 | 自适应改善 MAE 跨度 | 自适应改善 RMSE 跨度 |
+| Settings | Realistic Groups | Adaptive Improvement MAE Span | Adaptive Improvement RMSE Span |
 |---|---|---|---|
 | Caltech full | zero | 1/4 | 4/4 |
 | Caltech full | positive | 4/4 | 4/4 |
@@ -104,9 +104,9 @@ Caltech 使用完整历史，JPL 及双向迁移使用共同历史；迁移损�
 | JPL → Caltech | zero | 0/4 | 2/4 |
 | JPL → Caltech | positive | 4/4 | 4/4 |
 
-消融用各变体自己的验证 MAE 选参。去除一个专家时，相关预测与 Hurdle 概率也从门输入移除。移除显式历史或日历特征后，专家仍由原始 34 特征产生，因此这些消融针对门控输入。
+Ablation uses each variant's own validation MAE options. When an expert is removed, the associated predictions and Hurdle probabilities are also removed from the gate input. After removing explicit history or calendar features, experts are still generated from the original 34 features, so these ablations target gated inputs.
 
-| 变体 | Caltech MAE 胜过完整门 | Caltech RMSE | JPL MAE | JPL RMSE |
+| Variants | Caltech MAE outperforms full gates | Caltech RMSE | JPL MAE | JPL RMSE |
 |---|---|---|---|---|
 | Seasonal Naive | 3/4 | 0/4 | 0/4 | 0/4 |
 | Hurdle clipped | 0/4 | 1/4 | 0/4 | 0/4 |
@@ -118,11 +118,11 @@ Caltech 使用完整历史，JPL 及双向迁移使用共同历史；迁移损�
 | Adaptive without history | 0/4 | 2/4 | 2/4 | 4/4 |
 | Adaptive without calendar | 4/4 | 4/4 | 2/4 | 3/4 |
 
-Caltech 完整历史设定中，去掉显式日历的门在四个跨度均有更低的 MAE 与 RMSE；JPL 的对应改善仅见于部分跨度。移除 Hurdle 使 JPL 四个跨度的 MAE 和 RMSE 均升高。该结果支持专家互补性与门控特征的作用随站点变化。
+In the Caltech full history setting, gates that remove the explicit calendar have lower MAE and RMSE in all four horizons; the corresponding improvement in JPL is only seen in some spans. Removing Hurdle increases the MAE and RMSE of the four horizons of JPL. This result supports the role of expert complementarity and gating characteristics as a function of site.
 
-各专家互补性可由事后逐行选择的理论参照观察。该参照使用已经揭晓的真实值，不能用于部署或选参。末三列统计该专家在同行独自取得最小绝对误差的小时比例，平局不计入。
+The complementarity of each expert can be observed by the theoretical reference of line-by-line selection after the fact. This reference uses real values that have been revealed and cannot be used for deployment or parameter selection. The last three columns count the proportion of hours the expert achieved the smallest absolute error among his peers alone, and ties are not included.
 
-| 站点 | 跨度 | 事后最佳单专家 MAE | 完整门 MAE | 逐行专家最小 MAE | 季节独赢 | Hurdle 独赢 | 残差独赢 |
+| Site | Span | Post hoc best single expert MAE | Full gate MAE | Row by row expert minimum MAE | Seasonal one win | Hurdle one win | Residual one win |
 |---|---|---|---|---|---|---|---|
 | Caltech full | 1 | 0.2782 | 0.2572 | 0.1464 | 79.3% | 11.4% | 8.2% |
 | Caltech full | 3 | 0.2782 | 0.2935 | 0.1493 | 67.9% | 17.5% | 2.2% |
@@ -133,9 +133,9 @@ Caltech 完整历史设定中，去掉显式日历的门在四个跨度均有更
 | JPL matched | 6 | 0.6418 | 0.5913 | 0.3092 | 56.6% | 21.6% | 9.9% |
 | JPL matched | 24 | 0.6654 | 0.6187 | 0.3478 | 56.9% | 18.4% | 12.7% |
 
-## 稳健性与误差集中
+## Robustness and error concentration
 
-| 站点 | 滚动窗口 | 完整门胜过季节 MAE | 完整门胜过季节 RMSE | 完整门胜过静态 MAE |
+| Site | Rolling Window | Full gate beats seasonal MAE | Full gate beats seasonal RMSE | Full gate beats static MAE |
 |---|---|---|---|---|
 | Caltech full | R1 | 4/4 | 4/4 | 4/4 |
 | Caltech full | R2 | 4/4 | 4/4 | 4/4 |
@@ -144,9 +144,9 @@ Caltech 完整历史设定中，去掉显式日历的门在四个跨度均有更
 | JPL matched | R2 | 4/4 | 4/4 | 4/4 |
 | JPL matched | R3 | 0/4 | 0/4 | 4/4 |
 
-下表统计 95% 区间完全低于零的跨度数。每组 2500 次成对移动区块重采样，主块长 168h，24h 为敏感性分析。区间描述当前固定窗时间依赖下的差值，无跨时期保证及多重比较校正。
+The following table counts the number of spans in which the 95% interval is completely below zero. Each set of 2500 paired moving block resamples, the main block length is 168h, and 24h is used for sensitivity analysis. The interval describes the difference under the time dependence of the current fixed window, without inter-period guarantee and multiple comparison correction.
 
-| 设定 | 基准 | 168h MAE | 168h RMSE | 24h MAE | 24h RMSE |
+| Settings | Baseline | 168h MAE | 168h RMSE | 24h MAE | 24h RMSE |
 |---|---|---|---|---|---|
 | Caltech full | Seasonal Naive | 1/4 | 4/4 | 1/4 | 2/4 |
 | Caltech full | Best validation expert | 1/4 | 4/4 | 1/4 | 2/4 |
@@ -157,40 +157,40 @@ Caltech 完整历史设定中，去掉显式日历的门在四个跨度均有更
 | JPL → Caltech | Seasonal Naive | 0/4 | 2/4 | 0/4 | 2/4 |
 | JPL → Caltech | Best validation expert | 1/4 | 2/4 | 1/4 | 2/4 |
 
-固定窗各设定–跨度测试 MAE 在种子间的最大极差为 **0.000958**，3/4/5 个 OOF 块的最大极差为 **0.012235**。OOF 至最终测试输入的最大绝对标准化均值差（用 OOF 标准差）为 Caltech full 1.10, Caltech matched 0.99, Caltech → JPL 0.56, JPL matched 0.48, JPL → Caltech 0.71。该诊断结合了时期/站点负载变化、OOF 拟合样本规模变化和选中专家配置变化，不能归因于单一因素。
+Each setting of the fixed window – the maximum range of the span test MAE between seeds is **0.000958**, and the maximum range of 3/4/5 OOF blocks is**0.012235**. The maximum absolute standardized mean difference (using OOF standard deviation) from OOF to the final test input is Caltech full 1.10, Caltech matched 0.99, Caltech → JPL 0.56, JPL matched 0.48, JPL → Caltech 0.71. This diagnostic combines period/site load changes, OOF fit sample size changes, and selected expert configuration changes and cannot be attributed to a single factor.
 
-迭代上限影响 4 个候选，其中 3 个被验证 MAE 选中。这些候选均在滚动窗口，日志记录了延长上限后的选参和误差对照。
+The iteration cap affected 4 candidates, 3 of which were selected by the validation MAE. These candidates are all in a rolling window, and the log records the selection parameters and error comparison after the upper limit is extended.
 
-按相邻 168h 划分预测增益，末列表示移除改善最大的周后，全窗 MAE 优势是否消失。测试最后一个不足全周的区块按实际小时计。
+The prediction gain is divided by adjacent 168h, and the last column indicates whether the full-window MAE advantage disappears after removing the week with the largest improvement. The last block of the test that is less than a full week is measured in actual hours.
 
-| 设定 | 跨度 | 全窗 ΔMAE | 改善周 | 周数 | 去掉最好周后反转 |
+| Settings | Span | Full Window ΔMAE | Improvement Weeks | Number of Weeks | Reverse after removing best week |
 |---|---|---|---|---|---|
-| Caltech full | 1 | -0.02091 | 18 | 21 | 否 |
-| Caltech full | 3 | +0.01532 | 5 | 21 | 否 |
-| Caltech full | 6 | +0.04891 | 2 | 21 | 否 |
-| Caltech full | 24 | +0.01429 | 3 | 21 | 否 |
-| JPL matched | 1 | -0.13672 | 21 | 21 | 否 |
-| JPL matched | 3 | -0.09216 | 19 | 21 | 否 |
-| JPL matched | 6 | -0.07413 | 18 | 21 | 否 |
-| JPL matched | 24 | -0.04666 | 18 | 21 | 否 |
-| Caltech matched | 1 | -0.02358 | 19 | 21 | 否 |
-| Caltech matched | 3 | +0.01112 | 6 | 21 | 否 |
-| Caltech matched | 6 | +0.02808 | 4 | 21 | 否 |
-| Caltech matched | 24 | +0.01250 | 3 | 21 | 否 |
-| Caltech → JPL | 1 | -0.10281 | 20 | 21 | 否 |
-| Caltech → JPL | 3 | +0.08545 | 2 | 21 | 否 |
-| Caltech → JPL | 6 | +0.00391 | 9 | 21 | 否 |
-| Caltech → JPL | 24 | -0.02277 | 15 | 21 | 否 |
-| JPL → Caltech | 1 | +0.02467 | 7 | 21 | 否 |
-| JPL → Caltech | 3 | +0.12679 | 1 | 21 | 否 |
-| JPL → Caltech | 6 | +0.10404 | 1 | 21 | 否 |
-| JPL → Caltech | 24 | +0.19437 | 0 | 21 | 否 |
+| Caltech full | 1 | -0.02091 | 18 | 21 | No |
+| Caltech full | 3 | +0.01532 | 5 | 21 | No |
+| Caltech full | 6 | +0.04891 | 2 | 21 | No |
+| Caltech full | 24 | +0.01429 | 3 | 21 | No |
+| JPL matched | 1 | -0.13672 | 21 | 21 | No |
+| JPL matched | 3 | -0.09216 | 19 | 21 | No |
+| JPL matched | 6 | -0.07413 | 18 | 21 | No |
+| JPL matched | 24 | -0.04666 | 18 | 21 | No |
+| Caltech matched | 1 | -0.02358 | 19 | 21 | No |
+| Caltech matched | 3 | +0.01112 | 6 | 21 | No |
+| Caltech matched | 6 | +0.02808 | 4 | 21 | No |
+| Caltech matched | 24 | +0.01250 | 3 | 21 | No |
+| Caltech → JPL | 1 | -0.10281 | 20 | 21 | No |
+| Caltech → JPL | 3 | +0.08545 | 2 | 21 | No |
+| Caltech → JPL | 6 | +0.00391 | 9 | 21 | No |
+| Caltech → JPL | 24 | -0.02277 | 15 | 21 | No |
+| JPL → Caltech | 1 | +0.02467 | 7 | 21 | No |
+| JPL → Caltech | 3 | +0.12679 | 1 | 21 | No |
+| JPL → Caltech | 6 | +0.10404 | 1 | 21 | No |
+| JPL → Caltech | 24 | +0.19437 | 0 | 21 | No |
 
-## 跨站差值
+## Cross-site difference
 
-正差表示误差高于匹配的目标站同站门控。同一源站配对共享冻结的专家与门，校准分支仅增加验证窗估计的偏移。
+A positive difference indicates that the error is higher than the matching target station same-site gating. Same origin pairings share frozen expert AND gates, and the calibration branch only adds offset to the validation window estimate.
 
-| 方向 | 跨度 | 模式 | MAE | RMSE | ΔMAE | ΔRMSE |
+| Direction | Span | Mode | MAE | RMSE | ΔMAE | ΔRMSE |
 |---|---|---|---|---|---|---|
 | Caltech → JPL | 1 | source-only transfer | 0.56258 | 1.09492 | +0.03392 | +0.06357 |
 | Caltech → JPL | 3 | source-only transfer | 0.75084 | 1.51798 | +0.17761 | +0.40843 |
@@ -209,10 +209,10 @@ Caltech 完整历史设定中，去掉显式日历的门在四个跨度均有更
 | JPL → Caltech | 6 | target pretest calibration | 0.33468 | 0.63799 | +0.02844 | -0.02626 |
 | JPL → Caltech | 24 | target pretest calibration | 0.41141 | 0.78588 | +0.12076 | +0.15819 |
 
-## 适用边界与后续研究
+## Applicable boundaries and follow-up research
 
-本研究贡献是把原先的三个预测策略置于严格时间 OOF、可追溯标签释放、跨站迁移和配对误差比较下，识别在哪些条件下简单规则、静态权重与实例门控产生可量化的差异。对同一官方验证窗的分层专家和门选择可能在验证排名上偏乐观，解释以冻结模型的测试结果为据。所有时间沿用 source clock，时区和运营覆盖未知。零值表示未记录到会话，预测假设完成小时的计数及时可用。中位数诊断只能分配训练见过的正计数支持。不同滚动窗口训练期重叠，证据仍局限于两站和观察期。
+The contribution of this study is to compare the original three prediction strategies with strict time OOF, traceable tag release, cross-site transfer and pairing error, and identify the conditions under which simple rules, static weights and instance gating produce quantifiable differences. Stratified expert and gate selection for the same official validation window may be optimistic in the verification ranking, and the explanation is based on the test results of the frozen model. All times follow the source clock, time zone and operational coverage are unknown. A value of zero means that no session was recorded, and the forecast assumes that the completion hour count is available in a timely manner. Median diagnostics can only assign positive count supports seen by training. The training periods of different rolling windows overlapped, and the evidence was still limited to two stations and the observation period.
 
-Experiment 09 可评估分位数回归与 quantile gradient boosting，以 pinball loss 评价分位数，并用分离的时间校准窗检验 conformal 覆盖率及区间宽度。建议按跨度、站点和零/正值分别报告，在跨站漂移下单独检验覆盖。可把校准后的不确定性用作后续门控变量。
+Experiment 09 can evaluate quantile regression and quantile gradient boosting, use pinball loss to evaluate quantiles, and use separate time calibration windows to test conformal coverage and interval width. It is recommended to report separately by horizon, site and zero/positive values, and to examine coverage separately under cross-site drift. The calibrated uncertainty can be used as a subsequent gating variable.
 
-复现环境为 python 3.12.10, numpy 2.4.4, pandas 3.0.2, scipy 1.17.1, scikit-learn 1.8.0, matplotlib 3.10.8, PyYAML 6.0.3。官方核对入口为 `experiments/08_adaptive_hybrid/verify_experiment.py`。完整干净重跑为 `evaluate_models.py --verify`，评分专用测试标签会被扰动，已完成历史观测仍随发布时点可用。
+The reproduction environment is python 3.12.10, numpy 2.4.4, pandas 3.0.2, scipy 1.17.1, scikit-learn 1.8.0, matplotlib 3.10.8, PyYAML 6.0.3. The official verification entrance is `experiments/08_adaptive_hybrid/verify_experiment.py`. The complete clean rerun is `evaluate_models.py --verify`, the special test label for scoring will be disturbed, and the completed historical observations will still be available at the time of release.

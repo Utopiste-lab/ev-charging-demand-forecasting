@@ -50,7 +50,7 @@ def score_groups(frame, group_keys):
                 continue
             y, p = rows.actual, rows[model]
             meta = dict(zip(group_keys, key), model=model.removeprefix("model:"))
-            overall.append({**meta, "n": len(y), **metrics(y, p)})
+            overall.append({**meta, "n": len(y),**metrics(y, p)})
             for label, mask in [("zero", y.eq(0)), ("positive", y.gt(0))]:
                 if mask.any():
                     subgroup.append({**meta, "regime": label, "n": mask.sum(), "fraction": mask.mean(),

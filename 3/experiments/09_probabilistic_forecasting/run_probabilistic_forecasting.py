@@ -91,7 +91,7 @@ def run(project, cfg, output, poison=False):
             adjustments.append({**tag, "n_calibration": len(cal), "rank_1_based": rank, "adjustment": adj,
                                 "nominal": cfg["coverage_nominal"], "calibration_sha256": timestamp_hash(cal.index),
                                 "frozen_before_first_test_issue": True})
-            hyperparameters.extend({**tag, **r} for r in trials)
+            hyperparameters.extend({**tag,**r} for r in trials)
             tuning_rows.append(tuning.assign(**tag))
             forecasts.extend([f.rename_axis("target_hour").reset_index() for f in (cal_record, test)])
             print(f"{window} {case} {h}h n_cal={len(cal)} adj={adj:.6g} n_test={len(test)} verified", flush=True)

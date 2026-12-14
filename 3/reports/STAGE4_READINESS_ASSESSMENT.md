@@ -1,9 +1,9 @@
-# Stage 4 就绪评估
+# Stage 4 Readiness Assessment
 
-- **可复用。** Stage 2 会话路径和源时钟起点清单、Stage 3 小时对账与来源 SHA-256、标签发布时间约束、按时间和站点分割的验证框架，以及点和区间的比较流程。小时结果可作为外部基线。
-- **首轮需核验的原始字段。** 归档文件名中的站点、设备/端口、会话标识候选与开始时间，记录内带偏移的时间戳，充电状态，电流、pilot current、电压、功率和累计能量（如存在）。逐档检验列名、单位、设备标识是否稳定、起止时间、采样率、重复/逆序时间、缺测、设备断连、长间隔、能量重置及会话之间重叠。通过可信 `sessionID` 或 `connectionTime` 做关联对账，外部时间证据优先。
-- **充分性。** 现有会话索引支持定位源文件、构建分组和检查归档覆盖。只有索引与小时计数无法提供 CNN、LSTM 或 TCN 的输入张量。历史最小抽查已经发现极短会话、同秒多记录及空字段，未知完整样本的可用比例和标签质量。全量序列适用性尚待验证。
-- **先冻结独立验证条件。** 分层抽样覆盖两个站点、设备、长短会话和零值附近区间。定义去重及补齐策略、最短前缀、能量标签的观测完整性、右删失和时点可用约束。会话及设备重复应按时间隔离并保留同站及跨站测试，变换参数只用训练样本。
-- **推荐首个实验。** 在完整且可对账的已开始会话中，使用首个可用 5 或 10 分钟预测会话剩余时长。先固定前缀和 MAE/RMSE，与站点/时段中位数及简单特征回归做同样本比较。通过数据验证后再加入小型 CNN 或 TCN 检验增益。输入不得使用标签时点之后的会话片段。
+- **Reusable components.** Stage 2 session paths and source-clock start timestamps; Stage 3 hourly reconciliation and source SHA-256 hashes; label-availability constraints; temporal and site-specific validation; and point/interval evaluation. Hourly results provide a reference for the later session-level work.
+- **Raw fields to audit.** Check site, device/port, candidate session identifiers, and start times from filenames; offset-aware telemetry timestamps; charging status; current; pilot current; voltage; power; and cumulative energy where available. Audit column names, units, device-ID consistency, endpoints, sampling rates, duplicate or reversed timestamps, missing observations, disconnections, long gaps, energy resets, and overlapping sessions. Reconcile against trusted `sessionID` or `connectionTime` metadata, prioritizing independent timestamp evidence.
+- **Data sufficiency.** The session index can locate source files, define groups, and audit archive coverage. An index and hourly counts alone do not supply CNN, LSTM, or TCN input tensors. Earlier spot checks found very short sessions, multiple observations within a second, and empty fields. The usable fraction and label quality of the full archive remain unverified.
+- **Validation design.** Stratify initial sampling across sites, devices, session lengths, and periods near zero-count intervals. Define deduplication, imputation, minimum prefix length, energy-label completeness, right censoring, and availability at prediction time. Isolate linked sessions and repeated device records across temporal partitions, retain same-site and cross-site tests, and fit transformations on training data only.
+- **Initial experiment.** For complete, reconciled sessions, predict remaining duration using the first available 5 or 10 minutes. Freeze the prefix definition and evaluate MAE/RMSE against site/time-period medians and simple feature regression on identical records. After validating the data, test a small CNN or TCN. Inputs must exclude all session observations occurring after the prediction cutoff.
 
-本文件记录后续可行性及前置条件。此阶段只做归档元数据一致性检查。
+This assessment records the prerequisites proposed at the end of Stage 3. Its archive checks covered metadata consistency; subsequent Stage 4 files are outside the Stage 3 validation scope.

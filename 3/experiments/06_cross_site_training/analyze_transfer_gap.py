@@ -177,7 +177,7 @@ def report(raw, clip, same, gaps, errors, bias, subsets, fit, dist, env):
     names = {k: v[0] for k, v in STYLE.items()}
     arrows = {**DIRECTIONS, "Caltech->Caltech": "Caltech → Caltech", "JPL->JPL": "JPL → JPL"}
     def label(row):
-        return names[row.model] + (" 截断" if row.variant == "nonnegative" else "")
+        return names[row.model] + ("Truncate" if row.variant == "nonnegative" else "")
 
     tables, winners, gap_rows, bias_rows, subgroup_rows, clip_rows, summary, bias_summary = [], [], [], [], [], [], [], []
     all_transfer = pd.concat([raw, clip], ignore_index=True)
@@ -186,11 +186,11 @@ def report(raw, clip, same, gaps, errors, bias, subsets, fit, dist, env):
         paired = gaps.loc[gaps.direction.eq(direction) & gaps.variant.eq("raw")]
         paired_learned = paired.loc[~paired.model.eq("Seasonal Naive")]
         summary.append(
-            f"- **{arrow}** 的 12 个学习模型原始组合中，{paired_learned.transfer_MAE_gap.lt(0).sum()} 个 MAE "
-            f"低于同站对照，{paired_learned.transfer_RMSE_gap.lt(0).sum()} 个 RMSE 低于同站对照。"
-            f"MAE 差范围 {paired_learned.transfer_MAE_gap.min():+.4f} 至 "
-            f"{paired_learned.transfer_MAE_gap.max():+.4f}，RMSE 差范围 "
-            f"{paired_learned.transfer_RMSE_gap.min():+.4f} 至 {paired_learned.transfer_RMSE_gap.max():+.4f}。")
+            f"- Among the original combination of 12 learning models of **{arrow}**, {paired_learned.transfer_MAE_gap.lt(0).sum()} MAE"
+            f"Lower than the same site control, {paired_learned.transfer_RMSE_gap.lt(0).sum()} RMSE lower than the same site control."
+            f"MAE difference range {paired_learned.transfer_MAE_gap.min():+.4f} to"
+            f"{paired_learned.transfer_MAE_gap.max():+.4f}, RMSE difference range"
+            f"{paired_learned.transfer_RMSE_gap.min():+.4f} to {paired_learned.transfer_RMSE_gap.max():+.4f}.")
         for h in HORIZONS:
             tm = all_transfer.loc[all_transfer.direction.eq(direction) & all_transfer.horizon_hours.eq(h)]
             controls = same.loc[same.target_site.eq(target) & same.horizon_hours.eq(h)]
@@ -207,10 +207,10 @@ def report(raw, clip, same, gaps, errors, bias, subsets, fit, dist, env):
                             f"{row.relative_RMSE_change_pct:+.2f}% |")
         signed = bias.loc[bias.direction.eq(direction) & bias.variant.eq("raw") & ~bias.model.eq("Seasonal Naive")]
         bias_summary.append(
-            f"- **{arrow}** 的学习模型中，{signed.mean_prediction_error.gt(0).sum()}/12 个组合高估，"
-            f"{signed.mean_prediction_error.lt(0).sum()}/12 个组合低估。"
-            f"原始偏差范围为 {signed.mean_prediction_error.min():+.4f} 至 "
-            f"{signed.mean_prediction_error.max():+.4f} 次/小时。")
+            f"- In the learning model of **{arrow}**, {signed.mean_prediction_error.gt(0).sum()}/12 combinations are overestimated,"
+            f"{signed.mean_prediction_error.lt(0).sum()}/12 combinations are undervalued."
+            f"The original deviation range is {signed.mean_prediction_error.min():+.4f} to"
+            f"{signed.mean_prediction_error.max():+.4f} times/hour.")
         for model, rows in signed.groupby("model", sort=False):
             items = rows.sort_values("horizon_hours").mean_prediction_error
             bias_rows.append(f"| {arrow} | {names[model]} | " + " | ".join(f"{v:+.6f}" for v in items) + " |")
@@ -224,8 +224,8 @@ def report(raw, clip, same, gaps, errors, bias, subsets, fit, dist, env):
                         row.test_RMSE - base.at[(row.horizon_hours, model), "test_RMSE"])
                        for row in block.itertuples()]
             clip_rows.append(f"| {arrow} | {names[model]} | {block.negative_raw_predictions.sum():,} | "
-                             f"{min(x[0] for x in changes):+.6f} 至 {max(x[0] for x in changes):+.6f} | "
-                             f"{min(x[1] for x in changes):+.6f} 至 {max(x[1] for x in changes):+.6f} |")
+                             f"{min(x[0] for x in changes):+.6f} to {max(x[0] for x in changes):+.6f} |"
+                             f"{min(x[1] for x in changes):+.6f} to {max(x[1] for x in changes):+.6f} |")
     sites = dist.loc[dist.scope.eq("test_targets") & dist.group_type.eq("overall")].set_index("site")
     sizes = fit.groupby("horizon_hours").n_final_refit.first()
     largest = gaps.loc[gaps.variant.eq("raw")].sort_values("transfer_MAE_gap", ascending=False).iloc[0]
@@ -234,85 +234,85 @@ def report(raw, clip, same, gaps, errors, bias, subsets, fit, dist, env):
     learned = raw.loc[~raw.model.eq("Seasonal Naive")]
     selection = fit.loc[fit.model.eq("Ridge Regression")]
     upper = selection.loc[selection.selected_hyperparameters.str.contains('"alpha": 30000.0', regex=False)]
-    return f"""# Caltech 与 JPL 跨站预测及匹配同站对照
+    return f"""#Caltech and JPL cross-site prediction and matched same-site comparison
 
-## 结论
+## Findings
 
 {chr(10).join(summary)}
 
-原始变体中，最大 MAE 损失是 {arrows[largest.direction]} {largest.horizon_hours}h 的 {names[largest.model]}（{largest.transfer_MAE_gap:+.6f}），最低差值出现在 {arrows[best.direction]} {best.horizon_hours}h 的 {names[best.model]}（{best.transfer_MAE_gap:+.6f}）。最大 RMSE 损失是 {arrows[worst_rmse.direction]} {worst_rmse.horizon_hours}h 的 {names[worst_rmse.model]}（{worst_rmse.transfer_RMSE_gap:+.6f}，相对 {worst_rmse.relative_RMSE_change_pct:+.2f}%）。两个方向呈现不同的迁移代价。负值说明迁移在该目标窗口的这一指标低于匹配同站误差。
+Among raw variants, the largest MAE increase occurs for {names[largest.model]} at {arrows[largest.direction]} {largest.horizon_hours}h ({largest.transfer_MAE_gap:+.6f}); the smallest difference occurs for {names[best.model]} at {arrows[best.direction]} {best.horizon_hours}h ({best.transfer_MAE_gap:+.6f}). The largest RMSE increase occurs for {names[worst_rmse.model]} at {arrows[worst_rmse.direction]} {worst_rmse.horizon_hours}h ({worst_rmse.transfer_RMSE_gap:+.6f}, or {worst_rmse.relative_RMSE_change_pct:+.2f}%). Transfer costs differ by direction. A negative difference means that transfer has a lower error than matched same-site training for that metric and target window.
 
-## 设计与公平性
+## Design and fairness
 
-两方向与两组匹配同站对照使用 2018-10-08 13:00 至 2020-12-02 23:00 的共同源时钟历史，以及完全相同的 3,383 个测试目标小时，范围为 2020-07-15 00:00 至 2020-12-02 22:00。模型在 1、3、6、24h 分别独立拟合，最终样本数依次为 {"、".join(f"{n:,}" for n in sizes)}。每组的三个学习模型均在同站训练段拟合八个候选，按该站原始验证 MAE 选参，然后从头拟合可用的训练及验证数据。两个同站对照独立选参及拟合，未将其结果反馈给迁移模型。因为某些设置使用同一站点的相同样本、网格和种子，独立训练得到同样参数属于预期。
+Both directions and two sets of matched same-site controls use a common source clock history from 2018-10-08 13:00 to 2020-12-02 23:00, and the exact same 3,383 test target hours, ranging from 2020-07-15 00:00 to 2020-12-02 22:00. The models were fitted independently at 1, 3, 6, and 24 hours, and the final number of samples was {"、".join(f"{n:,}" for n in sizes)}. Each group of three learning models fit eight candidates in the training section of the same station, select parameters according to the original validation MAE of the station, and then fit the available training and validation data from scratch. The two same-site comparisons independently selected parameters and fit, and did not feed their results back to the transfer model. Because some settings use the same samples, grids, and seeds from the same site, independent training with the same parameters is expected.
 
-迁移的训练标签仅来自源站。模型冻结后，以目标站在发布时已完成的历史作输入。目标站的 Seasonal Naive 取目标小时减 24 小时的该站记录，并在该目标的迁移与同站对照中复用。日历特征始终使用目标源时钟。Ridge 标准化只在对应训练站的拟合行内学习，树模型保留计数尺度。预测冻结后才连接测试真值。此实验使用目标历史的滚动起点，严格无目标历史的 zero-shot 将需要另外的协议。
+Migrated training labels only come from the source site. After the model is frozen, the completed history of the target station at the time of release is used as input. The Seasonal Naive of the target station takes the station record of the target hour minus 24 hours, and reuses it in the transfer of the target and the comparison with the same station. The calendar feature always uses the target source clock. Ridge normalization is learned only within the fitted row corresponding to the training station, and the tree model preserves the count scale. The test labels is connected only after the prediction is frozen. This experiment uses a rolling starting point of target history, a strictly zero-shot without target history would require an additional protocol.
 
-核实了审计中的可用样本、每处分界按跨度剔除 0/2/5/23 小时、最终拟合时间戳及标签哈希、目标键和 34 列 schema。扰动首个目标测试观测，48 个已冻结模型在该观测可用之前的预测均逐行不变，对之后预测的实际影响已记录。两站正式同站参照均使用与迁移相同的共同历史，已发布的完整 Caltech 同站结果只提供背景。
+Verified the available samples in the audit, each cutoff by horizon 0/2/5/23 hours, final fit timestamp and label hash, target key, and 34-column schema. By perturbing the first target test observation, the predictions of the 48 frozen models were unchanged row-by-row until that observation became available, and the actual impact on subsequent predictions was recorded. Both official same-site references use the same common history as the transfer, and the full published Caltech same-site results provide context only.
 
-## 两个方向的原始结果
+## Original results in both directions
 
-| 方向 | h | 模型 | 迁移 MAE | 迁移 RMSE | 迁移 R² | 同站 MAE | 同站 RMSE | 同站 R² |
+| Orientation | h | Model | Transfer MAE | Transfer RMSE | Transfer R² | Same-site MAE | Same-site RMSE | Same-site R² |
 |---|---:|---|---:|---:|---:|---:|---:|---:|
 {chr(10).join(tables)}
 
-下表在各自比较中纳入适用的截断变体，MAE 与 RMSE 分别排序。
+The table below includes applicable truncation variants in their respective comparisons, ranked separately by MAE and RMSE.
 
-| 方向 | h | 迁移最低 MAE | 迁移最低 RMSE | 匹配同站最低 MAE | 匹配同站最低 RMSE |
+| Direction | h | Migrate the lowest MAE | Migrate the lowest RMSE | Match the lowest MAE on the same site | Match the lowest RMSE on the same site |
 |---|---:|---|---|---|---|
 {chr(10).join(winners)}
 
-Caltech→JPL 的 1h 迁移可优于目标站 Seasonal Naive，且 24h 的 Gradient Boosting 在 RMSE 上也领先季节基准。3h 和 6h 的总体赢家是目标站 Seasonal Naive。JPL→Caltech 的 1h Gradient Boosting 在 RMSE 上优于 Seasonal Naive，同时其 MAE 仍较高。较长跨度两个指标均由 Seasonal Naive 领先。三个学习模型在两个方向的 1h 原始 RMSE 都比 3h 和 6h 低。Caltech→JPL 三个学习模型的 24h 原始 RMSE 又都低于各自 6h，误差随跨度变化并不单调。
+The 1h transfer of Caltech→JPL can outperform the target station Seasonal Naive, and the 24h Gradient Boosting also leads the seasonal benchmark in RMSE. The overall winner for both 3h and 6h was destination station Seasonal Naive. JPL→Caltech’s 1h Gradient Boosting outperforms Seasonal Naive in RMSE while still having a higher MAE. Both indicators on the longer horizon are led by Seasonal Naive. The raw RMSE of 1h for the three learning models is lower than that of 3h and 6h in both directions. The 24h original RMSE of the three Caltech→JPL learning models are all lower than their respective 6h, and the error changes with the span are not monotonic.
 
-## 迁移代价
+## Transfer cost
 
-差值为迁移减同站，正值表示误差上升，百分比以同站误差为分母。下表列原始变体。CSV 另外包含三个学习模型的截断配对。Seasonal Naive 在对应目标站两种协议的差为零。
+The difference is the transfer minus the same station, a positive value indicates an increase in error, and the percentage uses the same station error as the denominator. The following table lists the raw variants. The CSV additionally contains truncated pairs of the three learned models. The difference between Seasonal Naive and the two protocols at the corresponding target station is zero.
 
-| 方向 | h | 模型 | ΔMAE | 相对 MAE | ΔRMSE | 相对 RMSE |
+| Orientation | h | Model | ΔMAE | Relative MAE | ΔRMSE | Relative RMSE |
 |---|---:|---|---:|---:|---:|---:|
 {chr(10).join(gap_rows)}
 
-判断哪个模型迁移更稳健时，应同时看绝对误差和匹配差值。较小的迁移差值也可能来自较高的同站误差。两方向的目标站分布不同，直接比较两方向的绝对 MAE 会混合两个站点的计数规模。比较差值和相对变化能回答各自目标站上更换训练来源的影响。负差值可能反映两站训练时期的模式差异、有限样本或窗口特定效应，现有设计无法确定具体原因。
+When judging which model transfer is more robust, you should look at both the absolute error and the matching difference. Smaller transfer differences may also result from higher same-site errors. The distribution of target stations in the two directions is different, and directly comparing the absolute MAE in the two directions will mix the count sizes of the two stations. Comparing differences and relative changes can answer the question of the impact of changing training sources at the respective target stations. Negative differences may reflect pattern differences, limited samples, or window-specific effects during the training periods of the two stations, and the specific reasons cannot be determined with the existing design.
 
-## 偏差与分布
+## Deviation and distribution
 
-共同测试期 Caltech 平均 {sites.at['Caltech','mean']:.4f} 次/小时，JPL 为 {sites.at['JPL','mean']:.4f}。标准差分别为 {sites.at['Caltech','std_ddof1']:.4f} 和 {sites.at['JPL','std_ddof1']:.4f}。在此计数差异下，Caltech→JPL 低估和 JPL→Caltech 高估是可检验的方向性假设。下表报告每个学习模型的有符号偏差，正值表示高估。偏差的方向以各行结果为准，数据规模差异本身不构成因果解释。
+During the common testing period, Caltech averaged {sites.at['Caltech','mean']:.4f} times/hour, and the JPL was {sites.at['JPL','mean']:.4f}. The standard deviations are {sites.at['Caltech','std_ddof1']:.4f} and {sites.at['JPL','std_ddof1']:.4f} respectively. Under this count difference, Caltech→JPL underestimation and JPL→Caltech overestimation are testable directional hypotheses. The table below reports the signed bias for each learned model, with positive values indicating overestimation. The direction of the deviation is based on the results of each row, and the difference in data size itself does not constitute a causal explanation.
 
-| 方向 | 模型 | 1h | 3h | 6h | 24h |
+| Orientation | Model | 1h | 3h | 6h | 24h |
 |---|---|---:|---:|---:|---:|
 {chr(10).join(bias_rows)}
 
 {chr(10).join(bias_summary)}
 
-Caltech→JPL 的低估假设未获得这组原始预测支持。JPL→Caltech 多数组合高估，尤其是 3h 及 6h 的 Ridge。模型同时使用站点历史和历法，本实验没有单独干预规模，不能把这些偏差直接归因为两站均值差异。
+The Caltech→JPL underestimation hypothesis was not supported by this set of original forecasts. JPL→Caltech Most combinations are overvalued, especially the 3h and 6h Ridge. The model uses both site history and calendar, there is no separate intervention scale in this experiment, and these deviations cannot be directly attributed to the difference in means between the two sites.
 
-## 零值与正值小时
+## Zero-count and positive-count hours
 
-每一目标站的四个跨度共享相同的实际标签。分组用于事后解释，未参与选参。完整误差分组表包含迁移、同站和截断版本。
+The four horizons of each target station share the same physical label. The grouping is used for post-mortem explanation and does not participate in the selection of arguments. The complete error grouping table includes migrated, same-site and clipped versions.
 
-| 方向 | h | 实测组 | 小时与比例 | 最低原始 MAE | 最低原始 RMSE |
+| direction | h | measured group | hours vs. scale | lowest raw MAE | lowest raw RMSE |
 |---|---:|---|---|---|---|
 {chr(10).join(subgroup_rows)}
 
-总体 MAE 是两个组 MAE 按样本比例加权。正值小时数量较少，但大误差对 RMSE 的贡献可以更高。零值的含义是没有归档的新会话开始记录，零值表无法确认设备是否在线。
+The overall MAE is the two group MAE weighted by the sample proportions. The number of positive hours is smaller, but the contribution of large errors to RMSE can be higher. The meaning of a zero value is that there is no archived new session start record, and the zero value table cannot confirm whether the device is online.
 
-Seasonal Naive 在两个方向所有跨度的零值小时 MAE 最低。正值小时的 MAE 赢家不同，Caltech→JPL 各跨度由 Ridge 领先，JPL→Caltech 的 1h 由 Gradient Boosting 领先，其余跨度由 Ridge 领先。这些结果解释了某个模型可能在正值小时更准，却因零值小时的误差在整体排名落后。
+Seasonal Naive has the lowest MAE at zero values for all spans in both directions. The MAE winners at the right hour are different, each horizon of Caltech→JPL is led by Ridge, 1h of JPL→Caltech is led by Gradient Boosting, and the remaining spans are led by Ridge. These results explain that a model may be more accurate at positive hours, but lag behind in the overall ranking due to errors at zero hours.
 
-## 非负截断
+## Non-nonnegative clipping
 
-下表对同一方向的四个提前量取截断前负预测总数与误差变化范围。对非负目标，负预测移至零会减少该小时绝对和平方误差，已非负的预测保持原值。原值与截断值同时保存在逐时预测表中。
+The following table shows the total number of negative predictions before truncation and the error range for four lead quantities in the same direction. For non-negative targets, moving negative predictions to zero reduces the absolute sum-squared error for that hour, and already non-negative predictions remain at their original values. The original value and the truncated value are stored in the hourly prediction table at the same time.
 
-| 方向 | 模型 | 负预测总数 | 截断后减原始 MAE | 截断后减原始 RMSE |
+| Direction | Model | Total number of negative predictions | Truncated minus raw MAE | Truncated minus raw RMSE |
 |---|---|---:|---|---|
 {chr(10).join(clip_rows)}
 
-## 局限与复现
+## Limitations and Reproduction
 
-结论限于两个归档站点和这一测试窗口。时区未知，共同源时钟标签无法证明处于相同当地时间，日历分布差异需据此解读。持续运营覆盖未知，归档计数不等同于实际车辆到达或用电量。滚动推理假定完整小时计数可及时取得。未用目标测试均值做规模转换或校准。R² 按目标测试均值定义，负值表示较该参考有更高的平方误差。所有结果均为单窗口点估计。
+Conclusions are limited to two archive sites and this testing window. The time zone is unknown, the common source clock label cannot prove to be in the same local time, and calendar distribution differences need to be interpreted accordingly. Ongoing operational coverage is unknown, and archived counts do not equate to actual vehicle arrivals or electricity usage. Rolling reasoning assumes that full hour counts are available in time. No scale conversion or calibration was done with the target test mean. R² is defined by the target test mean, with negative values indicating a higher squared error compared to that reference. All results are single-window point estimates.
 
-有 {len(upper)} 组 Ridge 独立选参命中 α 网格上界 30,000。结果对应本阶段预定网格，不能断言更强正则化无益。{learned.test_R2.lt(0).sum()}/{len(learned)} 个原始跨站学习模型组合的测试 R² 为负。
+There are {len(upper)} group Ridge independent parameters that hit the upper bound of α grid of 30,000. The results correspond to the predetermined grid at this stage, and it cannot be concluded that stronger regularization is unhelpful. The test R² for the {learned.test_R2.lt(0).sum()}/{len(learned)} original cross-site learning model combination is negative.
 
-图表由落盘预测和指标重算。实际与预测图以 1h 和 24h 的逐日均值展示两个方向，逐小时结果含全部四个跨度。Python {env['python']}、scikit-learn {env['sklearn']}、pandas {env['pandas']}、NumPy {env['numpy']}。重新执行并核对非计时数据与图表哈希：
+Charts are recalculated by placement forecasts and indicators. The Actual vs. Forecast chart shows both directions as daily averages over 1h and 24h, with hourly results covering all four horizons. Python {env['python']}, scikit-learn {env['sklearn']}, pandas {env['pandas']}, NumPy {env['numpy']}. Re-execute and check non-timing data with chart hash:
 
 ```powershell
 python -B experiments/06_cross_site_training/run_cross_site.py --verify

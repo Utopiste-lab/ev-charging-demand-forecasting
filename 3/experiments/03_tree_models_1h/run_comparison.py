@@ -135,7 +135,7 @@ def run_models(dataset, timeline, keys, cfg, ridge, period):
     for key, model, factory in [("random_forest", "Random Forest", RandomForestRegressor),
                                 ("gradient_boosting", "Gradient Boosting", GradientBoostingRegressor)]:
         setting = cfg[key]
-        init.append((model, factory, [{**setting["fixed"], **params, "random_state": cfg["random_state"]}
+        init.append((model, factory, [{**setting["fixed"],**params, "random_state": cfg["random_state"]}
                                     for params in setting["candidates"]]))
     trials, training, trained = [], [], {}
     for name, factory, candidates in init:

@@ -142,7 +142,7 @@ def research_report(primary, clipped, split, fit, trials, subset, subset_summary
     all_metrics = pd.concat([primary, clipped], ignore_index=True)
 
     def display(row):
-        return labels[row.model] + (" 截断" if row.prediction_variant == "nonnegative" else "")
+        return labels[row.model] + ("Truncate" if row.prediction_variant == "nonnegative" else "")
 
     scores, winners, patterns, dem, zeros, clip_rows, params, gaps, rf_gb = [], [], [], [], [], [], [], [], []
     for h in horizons:
@@ -181,89 +181,89 @@ def research_report(primary, clipped, split, fit, trials, subset, subset_summary
         rf_gb.append(f"| {h} | {gb.test_MAE-rf.test_MAE:+.6f} | {gb.test_RMSE-rf.test_RMSE:+.6f} |")
     for model, data in primary.groupby("model", sort=False):
         seq = data.sort_values("horizon_hours")
-        patterns.append(f"- **{labels[model]}** 的 MAE 为 " + " → ".join(f"{v:.4f}" for v in seq.test_MAE)
-                        + "，RMSE 为 " + " → ".join(f"{v:.4f}" for v in seq.test_RMSE) + "。")
+        patterns.append(f"- The MAE of **{labels[model]}** is" + " → ".join(f"{v:.4f}" for v in seq.test_MAE)
+                        + ", RMSE is" + " → ".join(f"{v:.4f}" for v in seq.test_RMSE) + "。")
     relative = []
     ridge = primary.loc[primary.model.eq("Ridge Regression")].set_index("horizon_hours")
     for model in ("Random Forest", "Gradient Boosting"):
         tree = primary.loc[primary.model.eq(model)].set_index("horizon_hours")
         for metric in ("MAE", "RMSE"):
             wins = [str(h) for h in horizons if tree.at[h, f"test_{metric}"] < ridge.at[h, f"test_{metric}"]]
-            relative.append(f"- {labels[model]} 的原始 {metric} 低于原始 Ridge 的提前量为 "
-                            + ("、".join(wins) + " 小时。" if wins else "无。"))
-    return f"""# Caltech 多时间跨度充电会话开始数预测
+            relative.append(f"- Horizons where raw {labels[model]} {metric} is lower than raw Ridge: "
+                            + ("、".join(wins) + "Hour." if wins else "none."))
+    return f"""# Caltech multi-horizon charging session-start forecasting
 
-## 实验口径
+## Experimental definition
 
-目标为源时钟内每小时记录到的会话开始次数。令 t 为最后一个已完成小时的起点，在 t+1h 发布 y(t+h) 的预测。采用逐小时滚动起点和直接预测，每个 h 单独训练。使用同一套 34 列，其中 4 列需求历史锚定 t，30 列日历特征由目标小时 t+h 决定。Seasonal Naive 取 y(t+h−24)。测试期已完成且已可用的真实观测可供后续起点使用。
+The target is the number of session starts recorded per hour within the source clock. Let t be the starting point of the last completed hour and issue a forecast of y(t+h) at t+1h. Each h is trained separately using hourly rolling starting points and direct predictions. Using the same set of 34 columns, 4 columns of demand history anchored at t and 30 columns of calendar characteristics determined by the target hour t+h. Seasonal Naive takes y(t+h−24). The test period has been completed and real observations are available for subsequent starting points.
 
-复用 Phase 3 边界及自动化验证。筛选按目标小时，剔除涉及不完整边界小时的样本，保留原视图的零值与峰值。各模型在相同初始训练段训练候选，仅用未截断的验证 MAE 选参。每个提前量重新选参，沿用正式 1h 的 8 个 Ridge alpha、8 组 RF 及 8 组 GB 设置。配置包含原 1h 优选设置和固定种子 42。最终三个模型用相同的训练与验证时间戳重新拟合，Ridge 标准化也重新拟合。测试标签未用于拟合或选择。
+Reuse Phase 3 boundaries and automated verification. Filter by target hour, eliminate samples involving incomplete boundary hours, and retain the zero values and peak values of the original view. Each model trains candidates on the same initial training session, using only the untruncated validation MAE parameters. The parameters are re-selected for each advance, and the official 1h 8 Ridge alpha, 8 groups of RF and 8 groups of GB settings are used. Configuration contains original 1h preferences and fixed seed 42. The final three models were refitted with the same training and validation timestamps, and Ridge normalization was also refitted. The test label is not used for fitting or selection.
 
-| h | 初始训练 | 验证 | 最终拟合 | 测试 | 首个测试发布时间 | 分界剔除 训练 / 验证 |
+| h | Initial training | Validation | Final fit | Test | First test release time | Boundary culling Training/validation |
 |---:|---:|---:|---:|---:|---|---:|
 {chr(10).join(dem)}
 
-测试目标范围为 2020-07-15 00:00 至 2020-12-02 22:00。经逐键核对，各提前量实际选出的目标小时完全相同。时间戳哈希、历史边界剔除与预热数量见切分表。正式 1h 结果的逐行最大预测绝对差为 {reference:.3g}，指标、候选选取、最终拟合时间戳均通过参考检查。
+The test target range is 2020-07-15 00:00 to 2020-12-02 22:00. After key-by-key verification, the target hours selected for each lead time are exactly the same. Please see the segmentation table for timestamp hashing, historical boundary elimination and warm-up quantity. The row-by-row maximum predicted absolute difference of the official 1h results is {reference:.3g}, and the indicators, candidate selection, and final fitting timestamp all pass the reference check.
 
-## 原始预测与模型排名
+## Original predictions and model rankings
 
-| h | 模型 | MAE | RMSE | R² |
+| h | Model | MAE | RMSE | R² |
 |---:|---|---:|---:|---:|
 {chr(10).join(scores)}
 
-| h | 原始 MAE 最低 | 原始 RMSE 最低 | 含截断 MAE 最低 | 含截断 RMSE 最低 |
+| h | Raw MAE lowest | Raw RMSE lowest | With truncated MAE lowest | With truncated RMSE lowest |
 |---:|---|---|---|---|
 {chr(10).join(winners)}
 
 {chr(10).join(patterns)}
 
-Seasonal Naive 的参考始终是目标小时之前 24 小时的观测。对相同目标小时，不同提前量的这个参考值相同，且在各发布时点已可用。因此它的误差曲线保持平坦。学习模型的短期历史与目标间距随 h 改变，并且候选选择和可用训练样本也随 h 改变。
+The reference for Seasonal Naive is always the observation 24 hours before the target hour. For the same target hour, this reference value is the same for different leads and is available at each release time. Therefore its error curve remains flat. The short-term history of the learned model and the target distance change with h, and the candidate selection and available training samples also change with h.
 
 {chr(10).join(relative)}
 
-下表用原始 Gradient Boosting 误差减去原始 Random Forest 误差。负值表示 Gradient Boosting 更低，可以直接检查其 1h 优势在较长提前量是否持续。
+The following table subtracts the original Random Forest error from the original Gradient Boosting error. Negative values indicate lower Gradient Boosting, allowing a direct check to see whether its 1h advantage persists at longer lead times.
 
 | h | GB − RF MAE | GB − RF RMSE |
 |---:|---:|---:|
 {chr(10).join(rf_gb)}
 
-R² 的零点以测试窗口实际均值作参照，负值表示平方误差高于该参照。该参照均值用来定义指标，不是可部署的测试期间预测规则。
+The zero point of R² is referenced to the actual mean of the test window, and a negative value indicates that the squared error is higher than this reference. This reference mean is used to define the metric and is not a deployable test period prediction rule.
 
-## 零值、正值和截断
+## Zero counts, positive counts, and clipping
 
-切片根据事后实测目标定义，只用于解释误差。下表显示样本比例和原始模型的切片赢家。各模型的完整 MAE、RMSE、样本数与占比在 `horizon_error_breakdown.csv`，包含适用的截断变体。
+Slices are defined based on post-measurement targets and are only used to explain errors. The table below shows the sample proportions and slice winners for the original model. The full MAE, RMSE, number of samples, and proportions for each model are at `horizon_error_breakdown.csv`, including applicable truncated variants.
 
-| h | 子集 | 小时 | 占比 | 原始 MAE 最低 | 原始 RMSE 最低 |
+| h | subset | hours | proportion | lowest raw MAE | lowest raw RMSE |
 |---:|---|---:|---:|---|---|
 {chr(10).join(zeros)}
 
-所有提前量匹配同一组实际值，因此零值比例相同。总体 MAE 是两个子集 MAE 按小时比例的加权平均，整体 RMSE 则对分组平方误差先加权再开方。零值占比较高时，零值误差对总体 MAE 排名权重较大，正值小时的较大误差仍可显著影响 RMSE。
+All leads match the same set of actual values and therefore have the same proportion of zero values. The overall MAE is the hourly weighted average of the two subset MAEs, and the overall RMSE is the weighted square root of the grouped squared errors. When the proportion of zero values is high, the zero value error has a greater weight on the overall MAE ranking. Large errors with positive values can still significantly affect the RMSE.
 
-| h | 模型 | 截断前负测试预测 | 截断后 − 原始 MAE | 截断后 − 原始 RMSE |
+| h | model | negative test prediction before truncation | after truncation − raw MAE | after truncation − raw RMSE |
 |---:|---|---:|---:|---:|
 {chr(10).join(clip_rows)}
 
-对于非负实测值，把负预测截为零会在该点减少绝对与平方误差。表中只列有负验证或测试预测的模型与提前量。Random Forest 的逐行原始预测也已保存，可核查负值数量。截断规则固定，未参与选参。
+For non-negative measured values, truncating the negative predictions to zero reduces the absolute and squared errors at that point. Only models and leads for negative validation or test predictions are listed in the table. The row-by-row raw predictions of the Random Forest are also saved to check the number of negative values. The truncation rule is fixed and does not participate in the selection.
 
-## 选参与局限
+## Model selection and fitting windows
 
-| h | 模型 | 选中参数 | 最终拟合时间戳 SHA-256 前缀 |
+| h | Model | Selected parameters | Final fitting timestamp SHA-256 prefix |
 |---:|---|---|---|
 {chr(10).join(params)}
 
-| h | 模型 | 选中候选训练 MAE | 选中候选验证 MAE | 训练误差最低候选的验证 MAE |
+| h | Model | Selected candidate training MAE | Selected candidate validation MAE | Validation MAE of candidate with lowest training error |
 |---:|---|---:|---:|---:|
 {chr(10).join(gaps)}
 
-最小训练误差的候选与最小验证误差的候选若不同，说明进一步降低样本内误差未带来相同的后期收益。训练、验证和测试的需求分布不同，且正式测试使用训练加验证重拟合。绝对误差差距无法单独归因为过拟合。指标只覆盖一个站点的一个测试窗口，没有提供跨站或跨时期的不确定性估计。归档覆盖状态和时区均未知，零值表示未记录新会话，结果依赖完整小时计数在发布时及时可用的假设。
+If the candidate for the minimum training error is different from the candidate for the minimum verification error, it means that further reducing the in-sample error does not bring the same later benefits. The demand distributions for training, validation, and testing are different, and formal testing uses training plus validation refitting. The absolute error gap cannot be attributed to overfitting alone. The indicator covers only one test window at a site and does not provide uncertainty estimates across sites or periods. Neither the archive coverage status nor the time zone is known, a value of zero means no new sessions were logged, and the results rely on the assumption that the full hour count is available in time for publication.
 
-## 复现
+## Reproduction
 
-依赖沿用正式一小时版本，运行环境为 Python {env['python']}、scikit-learn {env['sklearn']}、pandas {env['pandas']}、NumPy {env['numpy']}、Matplotlib {env['matplotlib']}。
+Dependencies continue to use the official one-hour version, and the operating environment is Python {env['python']}, scikit-learn {env['sklearn']}, pandas {env['pandas']}, NumPy {env['numpy']}, and Matplotlib {env['matplotlib']}.
 
 ```powershell
 python -B experiments/04_multi_horizon/run_multi_horizon.py --verify
 ```
 
-全部图表依据本阶段落盘的预测与统计表重画。为保留既有一小时图，10 张图统一放在 `results/figures/multi_horizon/`。趋势、模型比较和分组误差图展示四个原始模型，逐日实际与预测图另外标出适用的截断预测。分组图的两个子图纵轴独立，数值大小以坐标轴和 CSV 为准。实验范围限于 Caltech。
+All charts are redrawn based on the predictions and statistics of the placement at this stage. In order to retain the existing one-hour pictures, the 10 pictures are placed in `results/figures/multi_horizon/`. Trend, model comparison, and grouped error plots show the four original models, and day-by-day actual vs. forecast plots also indicate the applicable truncated forecasts. The vertical axes of the two sub-graphs of the grouped chart are independent, and the value size is based on the coordinate axis and CSV. Experimental scope limited to Caltech.
 """

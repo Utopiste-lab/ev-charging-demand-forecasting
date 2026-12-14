@@ -34,7 +34,7 @@ def train_models(payload, settings, ridge, meta, first_issue, label_release):
     for key, name, constructor in [("random_forest", "Random Forest", RandomForestRegressor),
                                     ("gradient_boosting", "Gradient Boosting", GradientBoostingRegressor)]:
         config = settings[key]
-        candidates = [{**config["fixed"], **p, "random_state": settings["random_state"]} for p in config["candidates"]]
+        candidates = [{**config["fixed"],**p, "random_state": settings["random_state"]} for p in config["candidates"]]
         options.append((name, constructor, candidates))
     models, trials, verification = {}, [], []
     final_key = timestamp_hash(final.X.index)
@@ -43,7 +43,7 @@ def train_models(payload, settings, ridge, meta, first_issue, label_release):
         chosen, validation, rows = select(make, candidates, train.X, train.y, val.X, val.y)
         estimator, seconds = fit(make, json.loads(chosen["parameters"]), final.X, final.y)
         models[name] = SelectedModel(estimator, validation, chosen, seconds)
-        trials.extend({**meta, "model": name, "n_train": len(train.y), "n_validation": len(val.y), **row} for row in rows)
+        trials.extend({**meta, "model": name, "n_train": len(train.y), "n_validation": len(val.y),**row} for row in rows)
         verification.append({
             **meta, "model": name, "selection_site": payload.site, "final_fit_site": payload.site,
             "n_train": len(train.y), "n_validation": len(val.y), "n_final_refit": len(final.y),

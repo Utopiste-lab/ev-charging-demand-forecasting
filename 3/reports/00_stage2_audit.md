@@ -1,77 +1,77 @@
-# Stage 2 独立审查
+# Stage 2 Independent Review
 
-项目为 Multi-Horizon and Cross-Site Electric Vehicle Charging Demand Forecasting。审查日期为 2026-11-19。
+The project is Multi-Horizon and Cross-Site Electric Vehicle Charging Demand Forecasting. Review date is 2026-11-19.
 
-## 审查结论
+## Review conclusion
 
-Stage 2 的会话表到小时表聚合、Caltech 一小时滚动预测和 MAE/RMSE 可以复现。在目前的静态快照和文件名开始时间口径下，两站的小时序列均可复用。现场运营覆盖和物理会话身份仍未证实。Stage 3 采用 **Option B**，复用两站数据，修正派生数据的时间与质量语义，并重建适用于多个提前量和跨站点的评估流程。
+Stage 2 session table to hour table aggregation, Caltech one hour rolling forecast and MAE/RMSE can be reproduced. Under the current static snapshot and file name start time definition, hourly sequences of both stations can be reused. Live operational coverage and physical session identities remain unconfirmed. Stage 3 uses **Option B** to reuse data from two sites, correct the time and quality semantics of derived data, and reconstruct an evaluation process suitable for multiple leads and cross-sites.
 
-## 递归盘点与复现
+## Recursive inventory and reproduction
 
-| 位置（相对 Stage 2） | 实际文件与用途 |
+| Location (relative to Stage 2) | Actual files and usage |
 |---|---|
-| 根目录 | `repo2.docx`、`ML-report-2.pdf`（1 页）、`ML-pre-2.pptx`（8 张及讲稿）。报告数值一致，幻灯片第 3 张说明从文件名提取时间，第 5 张展示 Caltech 指标。检查了 PDF 页面、幻灯片中的数据截图和图像。 |
-| `member1_outputs/` | `session_start_times.csv`（59,583 × 5）、`data_summary.csv`（2 × 7）、`unparsed_files.csv`（0 × 3，只有表头）。 |
-| `member2_outputs/` | `hourly_counts.csv`（41,603 × 3）、`hourly_summary.csv`（2 × 8）、`long_zero_runs.csv`（97 × 5）、`hourly_demand_profile.png`。日内均值峰值分别在源时钟 16 点（Caltech，5.2386）和 14 点（JPL，9.4574）。 |
-| `Member3_outputs/` | `train_baselines.py`、`README.md`、`requirements.txt`、`data_audit.json`、`predictions.csv`（3,384 × 10）、`validation_results.csv`（5 × 3）、`model_results.csv`（2 × 20）、`model_results.xlsx`、`error_diagnostics.csv`（10 × 5）、`monthly_quality_summary.csv`（59 × 6）、`model_comparison.png`。XLSX 单表无公式，日期及部分字符串数值规范化后与 CSV 40 个数据单元格全部一致。两类独立 PNG 已目视核对。 |
-| `Member3_outputs/inputs/` | Member 1/2 的 7 个文件逐字节相同。6 份 CSV 的 SHA-256 与保存的 `data_audit.json` 匹配。可引用顶层产出，避免重复复制。 |
+| Root directory | `repo2.docx`, `ML-report-2.pdf` (1 page), `ML-pre-2.pptx` (8 pages and lecture notes). The reported values are consistent, with slide 3 showing time extraction from file names and slide 5 showing Caltech metrics. PDF pages, data screenshots in slides, and images were examined. |
+| `member1_outputs/` | `session_start_times.csv` (59,583 × 5), `data_summary.csv` (2 × 7), `unparsed_files.csv` (0 × 3, only header). |
+| `member2_outputs/` | `hourly_counts.csv` (41,603 × 3), `hourly_summary.csv` (2 × 8), `long_zero_runs.csv` (97 × 5), `hourly_demand_profile.png`. The intraday averages peak at source clock 16 (Caltech, 5.2386) and 14 (JPL, 9.4574). |
+| `Member3_outputs/` | `train_baselines.py`, `README.md`, `requirements.txt`, `data_audit.json`, `predictions.csv` (3,384 × 10), `validation_results.csv` (5 × 3), `model_results.csv` (2 × 20), `model_results.xlsx`, `error_diagnostics.csv` (10 × 5), `monthly_quality_summary.csv` (59 × 6), `model_comparison.png`. The XLSX single table has no formulas, and the date and some string values are all consistent with the 40 CSV data cells after normalization. Two categories of independent PNGs were visually checked. |
+| `Member3_outputs/inputs/` | Member 1/2's 7 files are identical byte by byte. The SHA-256 of 6 CSVs matched the saved `data_audit.json`. Top-level outputs can be referenced to avoid repeated duplication. |
 
-共 28 个文件，发现 1 个 Python 脚本。未找到 Member 1/2 的原始提取或初次聚合脚本、独立特征矩阵、完整的逐行划分清单、序列化模型或站点覆盖日志。Caltech 的划分边界和样本数已记入 JSON 和模型表，测试样本键在预测文件中，可从代码与小时表恢复各集合。JPL 有建模输入，Stage 2 没有已保存的 JPL 模型结果或两站迁移结果。实验设置由源码、README、依赖文件和 JSON 共同记录。
+28 files in total, 1 Python script found. No original extraction or initial aggregation scripts, independent feature matrices, complete line-by-line partitioning lists, serialized models, or site coverage logs were found for Member 1/2. Caltech's demarcation boundaries and sample numbers are logged in the JSON and model tables, the test sample keys are in the prediction files, and each set can be restored from the code and hour tables. JPL has modeling input and Stage 2 has no saved JPL model results or two-station transfer results. Experimental settings are recorded by source code, README, dependency files and JSON.
 
-用本机 Python 3.12.10、pandas 3.0.2、NumPy 2.4.4、scikit-learn 1.8.0、Matplotlib 3.10.8 运行原脚本，显式指定独立临时输出。五个 CSV 在 1e-10 容差下匹配，JSON 的站点统计、实验设置和警告一致。原依赖版本与本机不同，复跑验证的是数值一致性。另从小时表重建特征和划分，用标准化后的 Ridge 正规方程独立复算五个验证候选及测试预测，保存预测的最大绝对差为 6.17e-14。
+Run the original script with native Python 3.12.10, pandas 3.0.2, NumPy 2.4.4, scikit-learn 1.8.0, Matplotlib 3.10.8, explicitly specifying independent temporary output. The five CSVs matched at 1e-10 tolerance, and the site statistics, experiment settings, and warnings for JSON were consistent. The original dependency version is different from the local one, and the re-run verifies the numerical consistency. In addition, features and partitions were reconstructed from the hourly table, and the five validation candidates and test predictions were independently recalculated using the standardized Ridge normal equation, and the maximum absolute difference of the predictions was saved as 6.17e-14.
 
-## 文件、会话与时间
+## Files, sessions and times
 
-1. 两个指定原始目录实际存放 `.csv.gz`。仅枚举文件名与目录元数据，Caltech 31,860 个、JPL 27,723 个，两站与会话表双向差集均为空。Caltech 另有一个 `.DS_Store`。会话表的旧相对路径以 `time series data` 起始，本机应使用配置中的 `raw_data` 根和站点、车库、文件名定位。
-2. 从全部文件名后缀独立解析年月日、时分秒和六位微秒，59,583 个时间都与 `session_start` 完全一致。原表无缺失、重复文件路径、重复站点/文件名或站内相同开始时间，无已记录解析失败。依据现有交付可核实文件选择与结果，原始预处理代码缺失使其具体异常分支无法审计。静态发布者说明一个 gzip CSV 保存一个数据源会话的多条遥测，文件名包含开始时间。每文件在本项目计一次。近间隔设备事件是否同一次物理停车仍未知。[ACN-Data-Static 说明](https://github.com/tongxin-li/ACN-Data-Static/blob/main/README.md)
-3. 抽查 10 个 gzip 的首两字节和 CSV 内容，未落盘解压。样本的时间列字段名为空，全部时间戳带 `+00:00`，每文件 2–8,775 条记录，可含空状态、电压或能量字段，也见到同文件同秒多条遥测。普通 Caltech 样本从文件名 00:31:55.766923 到首条 UTC 遥测 00:31:59。8 个样本的首条遥测与文件名落在同一小时，两个跨小时，偏差分别约 +6 小时 43 分和 +10 小时 58 分。没有观察到统一的 7/8 小时偏移模式。文件名时钟本身无偏移量，样本支持与 UTC 时钟兼容的工作假设，无法据此逐文件证明来源和实际插枪时刻。官方 API 定义 UTC `connectionTime` 对应插枪时间，并提供 `sessionID`；本地时序文件缺少这类可独立对账的业务字段。现阶段保留源时钟，后续用可信元数据证实后再启用 UTC 标注与当地日历转换。[ACN-Data 官方字段说明](https://ev.caltech.edu/dataset)
-4. 参见 `train_baselines.py:49–125`。当前脚本读取会话与小时表，严格解析时间，验证非负整数、唯一整点和逐小时连续性，再对会话时间按小时向下取整，以站点和小时分组计行，空桶以零重索引比对。该脚本验证现有网格，不负责生成原始会话表。独立核对结果在全部 41,603 小时中为 **0 处不一致**。两站从首个到末个会话所在小时连续，界首与界尾可能只覆盖部分时段。无记录小时的数值为零，小时网格无法证实设备在线或日志完整。未见建模前按功率、能量或零值剔除已列在原始目录内的文件，也无依据审计静态快照发布以前的过滤。
+1. The two specified original directories actually store `.csv.gz`. Only file names and directory metadata are enumerated, 31,860 for Caltech and 27,723 for JPL. The two-way difference sets between the two sites and the session table are all empty. Caltech also has a `.DS_Store`. The old relative path to the session table starts with `time series data`, and this machine should be located using the `raw_data` root and site, garage, and filenames in the configuration.
+2. Independently parse the year, month, day, hour, minute, second and six-digit microsecond from all file name suffixes, 59,583 times are completely consistent with `session_start`. There are no missing, duplicate file paths, duplicate site/file names, or identical start times in the original table, and there are no recorded parsing failures. Based on the existing delivery verifiable file selection and results, the lack of original preprocessing code makes the specific abnormal branch unauditable. Static Publisher Description A gzip CSV saves multiple pieces of telemetry for a data source session, with the filename including the start time. Each file is counted once in this project. Whether the close-in equipment incident was the same physical shutdown remains unknown. [ACN-Data-Static Description](https://github.com/tongxin-li/ACN-Data-Static/blob/main/README.md)
+3. Randomly check the first two bytes and CSV content of 10 gzip files, and they have not been downloaded and decompressed. The time column field name of the sample is empty, all timestamps are with `+00:00`, and each file has 2-8,775 records. It can contain empty status, voltage or energy fields. Multiple telemetry pieces of the same file and the same second can also be seen. The common Caltech sample goes from filename 00:31:55.766923 to the first UTC telemetry 00:31:59. Eight samples have the first telemetry falling on the same hour as the filename, and two span hours, with deviations of approximately +6 hours 43 minutes and +10 hours 58 minutes respectively. No uniform 7/8-hour offset pattern was observed. The filename clock itself has no offset, and the sample supports a working assumption that is compatible with the UTC clock, making it impossible to prove the source and actual insertion moment on a file-by-file basis. The official API defines UTC `connectionTime` corresponding to the gun insertion time, and provides `sessionID`; local timing files lack such business fields that can be independently reconciled. The source clock is retained at this stage, and UTC annotation and local calendar conversion will be enabled later after confirming it with trusted metadata. [ACN-Data official field description](https://ev.caltech.edu/dataset)
+4. See `train_baselines.py:49–125`. The current script reads the session and hour table, strictly parses the time, verifies non-negative integers, unique whole points, and hour-by-hour continuity, then rounds down the session time by hour, counts rows by site and hour group, and compares empty buckets with a reindexing with zeros. This script validates the existing grid and is not responsible for generating the original session table. Independent verification resulted in **0 inconsistencies** across 41,603 hours. The two stations are continuous from the first to the last session hour, and the beginning and end of the session may only cover part of the time period. Unlogged hours have a value of zero, and the hour grid cannot verify that the device is online or that the logs are complete. There is no evidence of excluding files listed in the original directory based on power, energy or zero values before modeling, and there is no basis for auditing filtering before static snapshots are released.
 
-| 站点 | 源时钟小时范围（含末小时） | 小时 | 会话 | 零小时 | ≥24 小时的零区间（总小时） | 最大计数 |
+| site | source clock hour range (inclusive) | hour | session | zero hour | zero interval ≥24 hours (total hours) | maximum count |
 |---|---|---:|---:|---:|---:|---:|
-| Caltech | 2018-05-01 00:00 至 2020-12-02 23:00 | 22,728 | 31,860 | 13,379（58.87%） | 53（3,202） | 193 |
-| JPL | 2018-10-08 13:00 至 2020-12-02 23:00 | 18,875 | 27,723 | 12,575（66.62%） | 44（2,501） | 35 |
+| Caltech | 2018-05-01 00:00 to 2020-12-02 23:00 | 22,728 | 31,860 | 13,379 (58.87%) | 53 (3,202) | 193 |
+| JPL | 2018-10-08 13:00 to 2020-12-02 23:00 | 18,875 | 27,723 | 12,575 (66.62%) | 44 (2,501) | 35 |
 
-## 特征、模型与划分
+## Features, models and partitions
 
-以 `y[t]` 表示 `[t,t+1h)` 的计数。在 `t` 发布一小时预测，上报时延按零处理，最新已完成的小时标签为 `y[t-1h]`。`make_features`（137–150 行）固定 23 个小时独热列和 6 个星期独热列，加周末标记、三个滞后和过去 24 小时均值，共 34 列。任意站点共用同一函数和列定义，日期目前按输入时钟。前 168 小时只作历史预热。独立以时间戳查值、滑窗重算，34 列完全一致。把测试首小时及之后的全部目标加 10,000，首个测试发布时点及以前的全部特征不变。周末是星期独热列的线性组合，Ridge 正则化可处理该冗余，重分配系数时应谨慎解释单列效应。
+Let `y[t]` represent the count of `[t,t+1h)`. Publish one-hour forecast at `t`, the reporting delay is treated as zero, and the latest completed hour label is `y[t-1h]`. `make_features` (rows 137–150) Fixed 23-hour one-hot column and 6 weekly one-hot column, plus weekend markers, three lags, and past 24-hour mean, for a total of 34 columns. Any site shares the same function and column definitions, and dates are currently based on the input clock. The first 168 hours are only historical warm-up. Independent time stamp value checking and sliding window recalculation are performed, and the 34 columns are completely consistent. Add 10,000 to all goals in the first hour of testing and thereafter, and keep all features unchanged from the time of the first test release and before. Weekends are a linear combination of weekday unique hot columns, Ridge regularization can handle this redundancy, single column effects should be interpreted with caution when redistributing coefficients.
 
-`train_baselines.py:153–222` 先按目标小时排序，在 22,560 个可用目标上以 floor(0.70n) 与 floor(0.85n) 划界。Seasonal Naive 取 `y[t-24h]`，两模型预测同一组目标。Ridge 用 `StandardScaler → Ridge(solver='svd')`，每个候选的 scaler 和模型均在训练集拟合，验证 MAE 选 1,000，未合并验证集重训。候选 0.1、1、10、100、1,000 的验证 MAE 依次为 0.676951、0.676935、0.676781、0.675310、0.665812。最优值位于网格上界。测试预先批量构造的行都只访问各自发布时已完成的计数，模型参数固定。长零标记在预测之后计算，只用于解释。此设置符合滚动一小时评估，依赖及时观测。直接复用目标对齐的 lag 1 和滚动窗口到 3/6/24 小时会泄漏。按站点各自做比例切分也可能让源站使用目标预测时点之后的标签，迁移必须用共同时间轴。
+`train_baselines.py:153–222` is first sorted by target hour, and the 22,560 available targets are demarcated by floor(0.70n) and floor(0.85n). Seasonal Naive takes `y[t-24h]`, and the two models predict the same set of targets. Ridge uses `StandardScaler → Ridge(solver='svd')`. Each candidate scaler and model are fitted on the training set. The validation MAE is selected to be 1,000. The validation set is not merged and the validation set is retrained. The validation MAEs of candidates 0.1, 1, 10, 100, and 1,000 are 0.676951, 0.676935, 0.676781, 0.675310, and 0.665812, respectively. The optimal value is located at the upper bound of the grid. Testing pre-batch-constructed rows only accesses the completed counts at the time of their respective releases, with fixed model parameters. The long zero flag is calculated after prediction and is used for interpretation only. This setting is consistent with rolling one-hour assessments, which rely on timely observations. Direct multiplexing target aligned lag 1 and rolling window to 3/6/24 hours leaks. Proportional segmentation by site may also cause the source site to use labels after the target prediction time, and transfer must use a common timeline.
 
-| 集合 | 目标起止（含末小时） | n | 总会话 | 均值 | 零小时 |
+| Set | Target start and end (inclusive) | n | Total sessions | Mean | Zero hours |
 |---|---|---:|---:|---:|---:|
-| 训练 | 2018-05-08 00:00 至 2020-02-24 22:00 | 15,791 | 30,012 | 1.900576 | 7,326（46.39%） |
-| 验证 | 2020-02-24 23:00 至 2020-07-14 23:00 | 3,385 | 728 | 0.215066 | 3,059（90.37%） |
-| 测试 | 2020-07-15 00:00 至 2020-12-02 23:00 | 3,384 | 604 | 0.178487 | 2,938（86.82%） |
+| Training | 2018-05-08 00:00 to 2020-02-24 22:00 | 15,791 | 30,012 | 1.900576 | 7,326 (46.39%) |
+| Verification | 2020-02-24 23:00 to 2020-07-14 23:00 | 3,385 | 728 | 0.215066 | 3,059 (90.37%) |
+| Test | 2020-07-15 00:00 to 2020-12-02 23:00 | 3,384 | 604 | 0.178487 | 2,938 (86.82%) |
 
-## 已有结果与截断诊断
+## Existing results and clipping analysis
 
-MAE 和 RMSE 公式正确。Stage 2 没有输出 R²，本次以同一保存的测试预测和真实值复算。下表 Ridge 截断来自 `max(0,p)` 的配对诊断，未调新参数。恒定目标子组的 R² 未定义，以 NA 表示。
+The MAE and RMSE formulas are correct. Stage 2 does not output R², this time it is recalculated with the same saved test prediction and true value. The following table Ridge truncates the paired diagnosis from `max(0,p)` without adjusting the new parameters. R² for the constant target subgroup is undefined and is represented by NA.
 
-| 模型 | MAE | RMSE | R² | 负预测 |
+| Model | MAE | RMSE | R² | Negative Prediction |
 |---|---:|---:|---:|---:|
 | Seasonal Naive | 0.278664 | 0.713141 | −0.759365 | 0 |
-| Ridge 原值 | 0.670978 | 0.990752 | −2.395749 | 1,233 |
-| Ridge 非负截断 | 0.556070 | 0.956368 | −2.164141 | 0 |
+| Ridge original value | 0.670978 | 0.990752 | −2.395749 | 1,233 |
+| Ridge non-nonnegative clipping | 0.556070 | 0.956368 | −2.164141 | 0 |
 
-Ridge 最小值为 −0.914730，负值占 36.44%，其中 1,175 落在零目标小时，58 落在非零小时。Ridge 的线性输出无非负约束。按训练均值中心化后，负预测组的平均滞后项贡献 −1.1078、24 小时均值项 −0.4468、小时项 −0.5725，连同星期与周末项超过基准截距 1.9006。分布变动与该结果相符，系数分解不能证明负值的业务成因。对任意真实值 y≥0，负预测截为零会减小该点绝对及平方误差。这里 MAE 下降 0.114907、RMSE 下降 0.034384，Seasonal Naive 仍领先。原 Ridge 在 446 个非零小时的 MAE 为 0.968347，Seasonal Naive 为 1.141256，截断后 Ridge 为 0.934835。在零小时原 Ridge 的 MAE 为 0.625836，远高于 Seasonal Naive 的 0.147720。截断后 Ridge 平均预测由 0.4370 升到 0.5519，实际为 0.1785，过预测仍需分析。两个模型在此窗口的负 R² 表示平方误差高于以该窗口实际均值预测的参照，测试均值仅是度量定义中的参照。
+The minimum Ridge value is −0.914730, with 36.44% of negative values, of which 1,175 fall in zero target hours and 58 fall in non-zero hours. Ridge's linear output has no non-negativity constraints. After centering by the training mean, the average lag term contribution of the negative forecast group is −1.1078, the 24-hour mean term −0.4468, and the hourly term −0.5725, which together with the weekday and weekend terms exceed the baseline intercept of 1.9006. The distribution changes are consistent with this result, and the coefficient decomposition cannot prove the business cause of the negative values. For any true value y ≥ 0, truncating negative predictions to zero reduces the absolute and squared errors at that point. Here the MAE dropped by 0.114907, the RMSE dropped by 0.034384, and Seasonal Naive still leads. The MAE of the original Ridge at 446 non-zero hours is 0.968347, Seasonal Naive is 1.141256, and the truncated Ridge is 0.934835. The MAE of the original Ridge at zero hour is 0.625836, which is much higher than the 0.147720 of the Seasonal Naive. After truncation, the average Ridge prediction increased from 0.4370 to 0.5519, and the actual value was 0.1785. The overprediction still needs to be analyzed. A negative R² for both models over this window indicates that the squared error is higher than the reference predicted by the actual mean for that window, the test mean is only a reference in the metric definition.
 
-## 分布变化与长零区间
+## Distribution changes and long zero intervals
 
-- **记录分布确实发生变化。** Caltech 训练到测试均值下降 90.61%，验证期已经下降。零小时占比增加，非零小时平均计数也从 3.5454 降至 1.3543。Caltech 2020 年 2、3、4、5 月记录为 722、444、29、15，11 月回升至 210。JPL 同期为 1,408、835、41、251，11 月为 473。两站的下降时点接近、恢复幅度不同。按完整日比较 2 月 25 日至 12 月 2 日，2019→2020 小时均值 Caltech 1.3575→0.1967、JPL 2.0354→0.6621。两站共同覆盖期 18,875 小时，均值分别 1.0144 和 1.4688，约 50.46% 的小时两站均为零。站点差异宜在共同窗口解释。
-- **聚合、过滤与时区解释。** 文件名全量核对和逐小时对账排除了当前小时表漏掉已列会话、把传感器行当会话或错误补零的解释。统一时区平移可以改变小时和日历标签，无法解释跨数月会话总量的下降。峰值 193 与 99 均属于训练集，即使作极端算术检验把两小时的 292 次全部扣掉，训练均值仍为 1.8821。静态快照覆盖变化、采集缺失和真实站点活动下降均待辨别。手头缺少运营、采集或会话级在线日志，疫情或停运等只能列作待证解释。
-- **最长零区间。** Caltech 为 2020-07-19 18:00 至 07-31 16:00（287 小时），JPL 为 2020-04-08 15:00 至 05-01 12:00（550 小时）。原始目录中无对应文件名起点。两个站点各有一个区间前启动的样本，其遥测分别延伸到 07-20 02:22:35 UTC 与 04-08 16:29:34 UTC，进入零区间。零值表示没有新记录开始，区间内可以存在先前会话的遥测。无法判断整个零区间是否始终在线。Caltech 测试有 1,015 小时处于事后 ≥24 小时零区间，区间外同样由 Seasonal Naive 领先（MAE 0.362178 对原 Ridge 0.702591，n=2,369）。该事后分组保留为诊断，主结果包括全部零值。
-- **峰值与会话身份。** 193 个不同文件集中在 8 个设备前缀，前缀 `2-39-78-365` 有 29 个，连续起点间隔中位数 6.41 秒。第二峰 99 个文件中，`2-39-78-364` 占 66 个。两峰各抽查同设备相邻两文件，只有 2–5 条遥测、0 kW、状态为 `NOT CHARGING` 或 `UNPLUGGED`。证据支持存在无实际充电或细碎源记录的风险，重连、误触发和真实独立会话仍无法区分。保留原口径与峰值，并在后续用可信会话 ID 或设备日志验证后再定义其他口径。
+- **Record distribution does change.** Caltech train-to-test mean dropped by 90.61%, already dropped during the validation period. The proportion of zero hours increased, and the average count of non-zero hours also dropped from 3.5454 to 1.3543. Caltech recorded 722, 444, 29, 15 in February, March, April and May of 2020, rising back to 210 in November. JPL was 1,408, 835, 41, 251 during the same period and 473 in November. The decline time points of the two stations are close and the recovery amplitudes are different. Comparing by full day February 25 to December 2, 2019→2020 hourly averages Caltech 1.3575→0.1967, JPL 2.0354→0.6621. The two stations have a common coverage period of 18,875 hours, with average values of 1.0144 and 1.4688 respectively. About 50.46% of the hours, both stations are zero. Site differences should be explained in a common window.
+- **Aggregation, filtering and time zone explanation.** Full file name reconciliation and hour-by-hour reconciliation eliminate explanations for missing listed sessions in the current hour table, mistaking sensor rows for sessions, or incorrect zero padding. Unified time zone shifting can change hour and calendar labels and cannot explain the decline in session totals across months. Peak values 193 and 99 both belong to the training set. Even if we do an extreme arithmetic test and deduct all 292 times in two hours, the training mean is still 1.8821. Static snapshot coverage changes, missing acquisitions, and drops in real site activity are all to be identified. Without operational, collection or session-level online logs on hand, epidemics or outages can only be listed as unsubstantiated explanations.
+- **The longest zero interval.** Caltech is from 2020-07-19 18:00 to 07-31 16:00 (287 hours), and JPL is from 2020-04-08 15:00 to 05-01 12:00 (550 hours). There is no corresponding starting point of the file name in the original directory. Each of the two sites has a sample started before the interval, and its telemetry extends to 07-20 02:22:35 UTC and 04-08 16:29:34 UTC respectively, entering the zero interval. A value of zero means no new recording is started, and telemetry from previous sessions can exist within the interval. There is no way to tell whether the entire zero interval is always online. The Caltech test had 1,015 hours in the post hoc ≥24 hour zero interval, again led by Seasonal Naive outside the interval (MAE 0.362178 vs. original Ridge 0.702591, n=2,369). This post hoc grouping is retained as diagnostic and the main result includes all zero values.
+- **Peak vs. Session Identity.** 193 different files clustered around 8 device prefixes, 29 for prefix `2-39-78-365`, with a median interval of 6.41 seconds between consecutive starts. Among the 99 files in the second peak, `2-39-78-364` accounts for 66. Each of the two peaks randomly checked two adjacent files of the same device. There were only 2-5 telemetry, 0 kW, and status `NOT CHARGING` or `UNPLUGGED`. Evidence supports the risk of recording without actual charging or fragmentation sources, where reconnections, false triggers and true independent sessions remain indistinguishable. Keep the original definition and peak value, and define other definitions after subsequent verification with a trusted session ID or device log.
 
-## 问题等级与处置
+## Problem level and resolution
 
-| 等级 | 问题 | 处置 |
+| Level | Problem | Resolution |
 |---|---|---|
-| 高 | 2020 分布变化、长零覆盖与源会话的物理语义未知 | 对外表述为已记录会话开始数。保留全目标，取站点覆盖/交易日志才确认缺失。用共同窗口与事后切片解释。 |
-| 高 | 目标对齐的短滞后和滚动均值直接用于多跨度会泄漏，跨站独立比例切分时间可能错序 | 在 Stage 3 重建按发布时点的索引，验证标签可用时间，冻结共同日历切分。现有一小时结果可作回归基准。 |
-| 中高 | 无时区列，且首条遥测跨小时的样本存在 | 记录源时钟、证据与假设，同一时钟下运行。只在可信时区证据支持后转为带时区索引并生成当地日历特征。 |
-| 中 | 无约束计数预测与保存结果缺少 R² | 新版本保留 raw 和非负预测，统一三项指标与零方差规则。 |
-| 中 | 原始提取/初次聚合脚本未随包，Ridge 网格最优在边界 | 保留对账复现逻辑和输入指纹，冻结原比较。新实验扩展验证网格，登记种子、版本、切分和选择规则。 |
-| 低 | XLSX 部分数字为文本，默认输出路径可能覆盖旧结果 | 以 CSV 为机器可读事实表。Stage 3 入口要求明确输出目录，并拒绝 Stage 2 与原始数据目录。 |
+| High | 2020 Distribution changes, long zero coverage, and unknown physical semantics of the source session | Externally expressed as the number of recorded session starts. Keep all targets and take the site coverage/transaction log to confirm the missing ones. Interpretation with common windows and post hoc slicing. |
+| High | Target-aligned short lag and rolling mean used directly on multiple spans will leak, cross-site independent scale split times may be out of order | Rebuild index by release time in Stage 3, verify tag availability time, freeze common calendar splits. The existing one-hour results can be used as a regression baseline. |
+| Medium-High | No time zone column, and the first telemetry sample spans hours exists | Record source clock, evidence and hypothesis, running on the same clock. Convert to time zone indexing and generate local calendar features only when supported by credible time zone evidence. |
+| Medium | Unconstrained count prediction and saving results lack R² | The new version retains raw and non-negative predictions, unifies the three indicators and the zero variance rule. |
+| Medium | The original extraction/initial aggregation script is not included in the package, and the Ridge grid is optimal at the boundary | Retain the reconciliation reproduction logic and input fingerprint, and freeze the original comparison. New experiments extend the validation grid, registering seeds, versions, shards and selection rules. |
+| Low | XLSX Some numbers are text, default output path may overwrite old results | CSV as machine-readable fact table. Stage 3 entry requires an explicit output directory and rejects Stage 2 and raw data directories. |
 
-[数据复用决策](00_data_reuse_decision.md) · [Stage 3 实施方案](00_stage3_implementation_plan.md) · [核查汇总](../results/tables/stage2_audit_summary.csv) · [审查日志](../logs/phase1_audit.log)
+[Data Reuse Decision](00_data_reuse_decision.md) · [Stage 3 Implementation Plan](00_stage3_implementation_plan.md) · [Verification Summary](../results/tables/stage2_audit_summary.csv) · [Review Log](../logs/phase1_audit.log)

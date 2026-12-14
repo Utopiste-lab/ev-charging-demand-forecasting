@@ -1,9 +1,9 @@
 topic,evidence,implication,next_validation
-档案覆盖和零值,仅确认归档网格与文件名会话能够逐小时对账,无法区分未运营、未归档和真实低需求,获取运营和归档覆盖日志
-源时钟,文件名无时区，历史最小抽查发现遥测延迟与时间差,跨站日历标签只在源时钟下可比较,用可信 connectionTime 和设备日志对账
-站点与时期,两个归档站点，官方测试窗口相同，滚动训练窗重叠,无法外推到所有充电站或把滚动分数视为独立样本,第三站和更晚窗口冻结外部评估
-发生诊断,整体 MAE 受大量真实零值影响,恒零的低 MAE 与正值召回为零可以同时成立,预先冻结正值损失与实际告警阈值
-窗口和门控,滚动窗口排名变化，OOF 至正式测试输入有均值位移,门控收益和专家权重可能对时期与特征敏感,按更多预设窗口测量漂移并作外部复验
-预测区间,点质量零值、离散计数、相关小时及分布变化,校准集内覆盖不能保证测试名义覆盖，整体值可掩盖分组失败,单独监控零/正值和跨站覆盖
-建模目标和延迟,标签是归档开始次数，使用完成小时即时可得假设,结果无法直接解释为能量、占用量或上线延迟下的表现,取得业务目标和实际数据到达时间
-同键排名与不同拟合窗,Experiment 09 保留了单独校准标签，统一点模型使用原协议,最终排名用于描述冻结预测，在协议间不能单独归因于模型架构,在同一拟合窗与完整共同测试集下另行设计控制比较
+Archive coverage and zero values,Only confirm that archive grid and filename sessions can be reconciled hourly,"Unable to differentiate between non-operational, unarchived and true low demand",Get operational and archive coverage logs
+source clock,"The file name has no time zone, and a minimum historical spot check found telemetry delays and time differences.",Cross-site calendar labels are only comparable under the source clock,Reconcile with trusted connectionTime and device logs
+site and period,"Two archive sites, the official test window is the same, and the rolling training window overlaps",There is no way to extrapolate to all charging stations or treat rolling scores as independent samples,Third stop and later windows freeze for external assessments
+Diagnosis occurs,The overall MAE is affected by a large number of true zeros,A low MAE of constant zero and a recall of positive values of zero can be achieved at the same time,Freeze positive losses and actual alarm thresholds in advance
+windows and doors,"Rolling window ranking changes, there is a mean shift from OOF to formal test input",Gating returns and expert weights may be sensitive to periods and features,Measure drift and perform external revalidation in more preset windows
+prediction interval,"Point mass zero values, discrete counts, relative hours, and distribution changes","Coverage within the calibration set does not guarantee nominal coverage of the test, and overall values can mask grouping failures",Individually monitor zero/positive values and cross-site coverage
+Modeling goals and delays,"tag is the number of archive starts, using the completion hour it is immediately available assuming","Results cannot be directly interpreted as performance under energy, occupancy, or rollout latency",Obtain business goals and actual data arrival times
+Same key ranking and different fitting windows,"Experiment 09 retains the individual calibration labels, and the unified point model uses the original protocol",The final ranking is used to describe frozen predictions and cannot be attributed to model architecture alone across protocols.,Another design control comparison under the same fitting window and complete common test set

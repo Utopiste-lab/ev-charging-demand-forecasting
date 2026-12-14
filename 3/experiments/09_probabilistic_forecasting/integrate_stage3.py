@@ -138,65 +138,65 @@ def probabilistic_report(interval, quantiles, point, adjustments, crossing, pred
         gi=g.set_index("metric")
         brep.append([case,block,f"[{coverage(gi.at['coverage','ci_low'])}, {coverage(gi.at['coverage','ci_high'])}]",
                      f"[{fmt(gi.at['width','ci_low'])}, {fmt(gi.at['width','ci_high'])}]"])
-    return f"""# Experiment 09 概率预测与按时间校准
+    return f"""# Experiment 09 Probabilistic forecasting and time calibration
 
-## 目标与拟合
+## Target and fitting
 
-预测源时钟每小时归档会话开始数。为 1、3、6、24h 分别拟合 P10、P50、P90 的 Gradient Boosting 回归器，使用 pinball loss。每个分位数只比较三个预设梯度提升配置，按提前验证标签选择最低对应 pinball。原始分位数逐行截为非负，再重新排序；保存原始值与更正值。平方误差 Gradient Boosting 点模型使用完全相同的训练和较早验证日历，按验证 MAE 选参，点结果保存原始及非负版本。
+Forecast source clock number of archive session starts per hour. Fit Gradient Boosting regressors for P10, P50, and P90 for 1, 3, 6, and 24h respectively, using pinball loss. Only three preset gradient boosting configurations are compared for each quantile, and the lowest corresponding pinball is selected by the advance validation label. The original quantiles are truncated to non-negative rows and then reordered; the original and corrected values are saved. Squared Error Gradient Boosting point model uses exactly the same training and earlier validation calendars, selects parameters by validation MAE, and saves the original and non-negative versions of the point results.
 
-官方验证末 {cfg['calibration_days']['official']} 天划为校准名义窗口。R1–R3 的验证末 {cfg['calibration_days']['rolling']} 天划为校准。训练、较早验证、校准和测试相邻边界均执行标签释放清除规则。最终模型只拟合已释放的训练与早期验证，在看到校准标签前冻结。跨站使用源站拟合及校准和目标站因果历史，目标站标签仅用于评分。
+{cfg['calibration_days']['official']} days from the end of official verification are designated as the calibration nominal window. The last {cfg['calibration_days']['rolling']} days of verification for R1–R3 are designated as calibration. Label release clearing rules are enforced for training, early validation, calibration, and test neighbor boundaries. The final model only fits released training with early validation, frozen before seeing the calibration label. Cross-site use of source site fitting and calibration and target site causal history, target site labels are used only for scoring.
 
-原始区间为重新排序后的 [P10,P90]。CQR 用 max(P10−y, y−P90) 的第 ceil(0.80(n+1)) 个顺序统计量。使用有符号调整，低端 0 截断。若区间倒置，保存原上端并把空区间修复为下端单点。主同站官方测试修复次数为 {primary_rows.cqr_empty_repairs.sum():,}。主同站官方测试原始交叉 {primary_rows.crossing_raw_n.sum():,}/{primary_rows.n.sum():,}，修正后 {primary_rows.crossing_after_n.sum():,}。
+The original interval is [P10,P90] after reordering. CQR uses the ceil(0.80(n+1))th order statistic of max(P10−y, y−P90). Use signed adjustment with low-end 0 truncation. If the interval is inverted, save the original upper end and repair the empty interval to the lower end single point. The official number of test repairs on the main site is {primary_rows.cqr_empty_repairs.sum():,}. The main site officially tests the original cross {primary_rows.crossing_raw_n.sum():,}/{primary_rows.n.sum():,}, and the corrected {primary_rows.crossing_after_n.sum():,}.
 
-## 官方测试点结果
+## Official test point results
 
-下表为 MAE / RMSE，完整 CSV 包含 R² 与偏差、需求分组误差和原始点 GB。
+The table below shows MAE/RMSE, full CSV including R² vs Bias, Demand Grouping Error and Original Point GB.
 
-{md(["站点","h","恒零","Seasonal Naive","预校准点 GB","P50"],point_rows)}
+{md(["site","h","constant zero","Seasonal Naive","Pre-calibration point GB","P50"],point_rows)}
 
-主同站测试 P50 在 {zero_point_rows:,}/{len(primary_forecast):,} 行为零。需要同时比较恒零和正需求误差，才能解释 P50 的低 MAE。区间上界仍随小时而变化。
+The main station test P50 behaves zero at {zero_point_rows:,}/{len(primary_forecast):,}. A comparison of both constant zero and positive demand errors is required to explain the low MAE of P50. The upper bound of the interval still changes from hour to hour.
 
-## 官方测试区间与分位数
+## Official test intervals and quantiles
 
-{md(["站点","h","原始覆盖","CQR 覆盖","原始宽度","CQR 宽度","CQR 区间分数","零值覆盖","正值覆盖","零值宽度","正值宽度","P10 pinball","P50 pinball","P90 pinball"],by_primary)}
+{md(["site","h",'Raw coverage',"CQR coverage",'Raw width',"CQR width","CQR interval score",'Zero-count coverage','Positive-count coverage','Zero-count width','Positive-count width',"P10 pinball","P50 pinball","P90 pinball"],by_primary)}
 
-覆盖以包含端点计算，区间分数为宽度加端点漏覆盖距离的 10 倍。离散计数和大质量零点可能使覆盖超过 80%，尤其当零点总落在区间内时。分组覆盖是事后诊断，训练和校准权重均不使用测试组别。
+Coverage is calculated inclusive of the endpoints, and the interval fraction is the width plus 10 times the endpoint leakage coverage distance. Discrete counts and large-mass zeros can push coverage beyond 80%, especially if the zeros always fall within the interval. Group coverage is a post hoc diagnostic, and neither training nor calibration weights use test groups.
 
-## 调整量及校准
+## Adjustment amount and calibration
 
-主固定窗 {n_changed}/{len(adjustments_primary)} 个同站–跨度的校准调整非零。全部 44 个设定中，{all_changed} 个调整非零。调整精确为零时 CQR 与原区间完全重合。即使严格按秩校准，包含离散零点的区间也可能持续过覆盖，无法据此认定正值组校准良好。区分同窗校准和测试表现。
+Main fixed window {n_changed}/{len(adjustments_primary)} station-span calibration adjustment non-zero. Among all 44 settings, {all_changed} adjustments are non-zero. When the adjustment is exactly zero, the CQR completely coincides with the original interval. Even if the calibration is strictly rank-based, intervals containing discrete zeros may continue to be over-covered, making it impossible to conclude that the positive group is well calibrated. Distinguish between classmates' calibration and test performance.
 
-{md(["站点","h","校准小时","秩","调整","原覆盖","CQR 覆盖"],cal_rows)}
+{md(["site","h","Calibration hours","rank","Adjustment",'Raw coverage',"CQR coverage"],cal_rows)}
 
-## 滚动窗口
+## Rolling windows
 
-{md(["窗口","站点","校准 CQR 覆盖","测试原覆盖","测试 CQR 覆盖","测试 CQR 宽度"],rolling_rows)}
+{md(["window","site",'Calibration CQR coverage',"Test original coverage","Test CQR coverage","Test CQR width"],rolling_rows)}
 
-24h 与 168h 块使用 {cfg['bootstrap']['replicates']} 次移动区块平均。区间对同小时、同区块成对抽样，分别估计覆盖、宽度及区间分数和它们的 CQR 减原始差。bootstrap 区间反映窗口内的相关性与采样不确定性，小时依赖与站点/时间漂移限制了交换性。此研究报告经验覆盖。
+The 24h and 168h blocks use {cfg['bootstrap']['replicates']} moving block averages. Interval pairs were sampled in pairs from the same hour and block, and the coverage, width, and interval scores and their CQR minus raw differences were estimated respectively. The bootstrap intervals reflect correlation and sampling uncertainty within the window, and hourly dependence and site/time drift limit commutability. This research report experiences coverage.
 
-{md(["官方 1h","块长","CQR 覆盖 95% 区间","CQR 宽度 95% 区间"],brep)}
+{md(["Official 1h","block length",'95% CI for CQR coverage','95% CI for CQR width'],brep)}
 
-## 探索性跨站
+## Exploratory cross-site
 
-{md(["方向","h","源校准覆盖","匹配同站覆盖","覆盖差","源校准宽度","匹配宽度"],cross_rows)}
+{md(["direction","h",'Source-calibrated coverage','Matched same-site coverage','Coverage difference','Source-calibrated width','Matched same-site width'],cross_rows)}
 
-可比较场景共享官方测试时点。源校准跨站结果反映目标历史可用时的区间迁移。同源校准的覆盖无法仅凭名义水平外推到另一站。
+Comparable scenarios share official test time points. Source calibration cross-site results reflect interval transfer when target history is available. Coverage from homologous calibrations cannot be extrapolated to another station on the basis of nominal levels alone.
 
-## 复现与范围
+## Reproduction and scope
 
-`experiments/09_probabilistic_forecasting/run_probabilistic_forecasting.py --verify` 在干净进程重训并替换评分专用测试标签。独立 `verify_experiment.py` 核查预测键、分位数约束、选参、校准秩、区间及重采样指标。输入为通过原有数据合约的小时表。时区和实际运营覆盖未知。预测整数计数的连续分位数可理解为端点估计，区间相对颗粒度和样本分布应一并考察。
+`experiments/09_probabilistic_forecasting/run_probabilistic_forecasting.py --verify` retrains and replaces the scoring-specific test labels in the clean process. Independently `verify_experiment.py` checks prediction keys, quantile constraints, selection parameters, calibration ranks, intervals and resampling metrics. The input is an hourly schedule via the original data contract. Time zones and actual operational coverage are unknown. Predicting continuous quantiles of integer counts can be understood as endpoint estimates, and the relative granularity of the interval and the sample distribution should be examined together.
 """
 
 
 LIMITATIONS = [
-    {"topic":"档案覆盖和零值","evidence":"仅确认归档网格与文件名会话能够逐小时对账","implication":"无法区分未运营、未归档和真实低需求","next_validation":"获取运营和归档覆盖日志"},
-    {"topic":"源时钟","evidence":"文件名无时区，历史最小抽查发现遥测延迟与时间差","implication":"跨站日历标签只在源时钟下可比较","next_validation":"用可信 connectionTime 和设备日志对账"},
-    {"topic":"站点与时期","evidence":"两个归档站点，官方测试窗口相同，滚动训练窗重叠","implication":"无法外推到所有充电站或把滚动分数视为独立样本","next_validation":"第三站和更晚窗口冻结外部评估"},
-    {"topic":"发生诊断","evidence":"整体 MAE 受大量真实零值影响","implication":"恒零的低 MAE 与正值召回为零可以同时成立","next_validation":"预先冻结正值损失与实际告警阈值"},
-    {"topic":"窗口和门控","evidence":"滚动窗口排名变化，OOF 至正式测试输入有均值位移","implication":"门控收益和专家权重可能对时期与特征敏感","next_validation":"按更多预设窗口测量漂移并作外部复验"},
-    {"topic":"预测区间","evidence":"点质量零值、离散计数、相关小时及分布变化","implication":"校准集内覆盖不能保证测试名义覆盖，整体值可掩盖分组失败","next_validation":"单独监控零/正值和跨站覆盖"},
-    {"topic":"建模目标和延迟","evidence":"标签是归档开始次数，使用完成小时即时可得假设","implication":"结果无法直接解释为能量、占用量或上线延迟下的表现","next_validation":"取得业务目标和实际数据到达时间"},
-    {"topic":"同键排名与不同拟合窗","evidence":"Experiment 09 保留了单独校准标签，统一点模型使用原协议","implication":"最终排名用于描述冻结预测，在协议间不能单独归因于模型架构","next_validation":"在同一拟合窗与完整共同测试集下另行设计控制比较"},
+    {"topic":"Archive coverage and zero values","evidence":"Only confirm that archive grid and filename sessions can be reconciled hourly","implication":"Unable to differentiate between non-operational, unarchived and true low demand","next_validation":"Get operational and archive coverage logs"},
+    {"topic":"source clock","evidence":"The file name has no time zone, and a minimum historical spot check found telemetry delays and time differences.","implication":"Cross-site calendar labels are only comparable under the source clock","next_validation":"Reconcile with trusted connectionTime and device logs"},
+    {"topic":"site and period","evidence":"Two archive sites, the official test window is the same, and the rolling training window overlaps","implication":"There is no way to extrapolate to all charging stations or treat rolling scores as independent samples","next_validation":"Third stop and later windows freeze for external assessments"},
+    {"topic":'Occurrence diagnostics',"evidence":"The overall MAE is affected by a large number of true zeros","implication":"A low MAE of constant zero and a recall of positive values of zero can be achieved at the same time","next_validation":"Freeze positive losses and actual alarm thresholds in advance"},
+    {"topic":'Windows and gating',"evidence":"Rolling window ranking changes, there is a mean shift from OOF to formal test input","implication":"Gating returns and expert weights may be sensitive to periods and features","next_validation":"Measure drift and perform external revalidation in more preset windows"},
+    {"topic":"prediction interval","evidence":"Point mass zero values, discrete counts, relative hours, and distribution changes","implication":"Coverage within the calibration set does not guarantee nominal coverage of the test, and overall values can mask grouping failures","next_validation":"Individually monitor zero/positive values and cross-site coverage"},
+    {"topic":"Modeling goals and delays","evidence":"tag is the number of archive starts, using the completion hour it is immediately available assuming","implication":"Results cannot be directly interpreted as performance under energy, occupancy, or rollout latency","next_validation":"Obtain business goals and actual data arrival times"},
+    {"topic":"Same key ranking and different fitting windows","evidence":"Experiment 09 retains the individual calibration labels, and the unified point model uses the original protocol","implication":"The final ranking is used to describe frozen predictions and cannot be attributed to model architecture alone across protocols.","next_validation":"Another design control comparison under the same fitting window and complete common test set"},
 ]
 
 
@@ -258,7 +258,7 @@ def closure_report(project, merged, winners, pairs, adaptive, interval, point, f
     wrank=[[r.case,r.horizon_hours,f"{r.overall_MAE_model} ({r.overall_MAE_variant})",fmt(r.overall_MAE),
             f"{r.overall_RMSE_model} ({r.overall_RMSE_variant})",fmt(r.overall_RMSE),r.learned_MAE_model,fmt(r.learned_MAE)]
            for r in winners.itertuples(index=False)]
-    cov_table=md(["站点","原始总体覆盖","CQR 总体覆盖","CQR 宽度","零值 CQR 覆盖","正值 CQR 覆盖"],iv)
+    cov_table=md(["site","original overall coverage","CQR overall coverage","CQR width",'Zero-count CQR coverage',"Positive value CQR coverage"],iv)
     hour_counts = project.full.groupby("site").size()
     tests = project.keys
     aud = [[row.step,row.method,row.status,row.scope] for row in replay_audit.itertuples(index=False)]
@@ -269,155 +269,159 @@ def closure_report(project, merged, winners, pairs, adaptive, interval, point, f
     central_zeros=central.P50.eq(0).mean()
     return f"""# Stage 3 Final Research Report
 
-## 1. 执行摘要
+## 1. Executive summary
 
-本阶段冻结两站四跨度的小时归档会话开始数预测。模型的总体绝对误差、正值识别和区间覆盖可以给出不同排序。Caltech 恒零基准的低 MAE 与正值召回为零同时成立。JPL 的自适应门控有固定窗 MAE 收益，简单混合在 RMSE 或其他时期也有优势。概率预测显示区间的总体覆盖与正值小时覆盖差异，测试覆盖需按站点、时期和需求组说明。
+This stage freezes the prediction of the number of hourly archived session starts for two sites and four horizons. Different rankings can be given for the model's overall absolute error, positive value identification, and interval coverage. The low MAE of the Caltech constant-zero benchmark holds simultaneously with zero positive value recall. JPL's adaptive gating has fixed-window MAE gains, and simple mixing also has advantages in RMSE or other periods. The probabilistic forecast shows the difference between the overall coverage of the interval and the positive hourly coverage. Test coverage needs to be explained by site, period and demand group.
 
-## 2. 背景与动机
+## 2. Background and motivation
 
-EV 充电站有日历规律、短时观测依赖和大量零计数。对多个预测跨度和站点分别评分，能检验这些规律是地点特定还是可迁移。单一误差平均值无法表达对少见正计数的处理，也无法描述预测不确定性。
+EV charging stations have calendar regularity, short-term observation dependence, and large zero counts. Scoring multiple forecast horizons and sites separately enables testing whether these patterns are site-specific or transferable. A single error mean cannot express the handling of rare positive counts, nor can it describe forecast uncertainty.
 
-## 3. 研究目标
+## 3. Research objectives
 
-RQ1 比较直接预测的四个跨度。RQ2 比较简单基准和模型复杂度。RQ3 量化零值与正值的误差。RQ4 在同一目标时点比较双向迁移与匹配同站控制。RQ5 检验自适应组合与简化方案。RQ6 检验分位数和校准区间覆盖、宽度及其稳健性。
+RQ1 compares four horizons of direct predictions. RQ2 compares simple benchmarks and model complexity. RQ3 quantifies the error between zero and positive values. RQ4 compares bidirectional transfer and matched same-site control at the same target point in time. RQ5 examines adaptive combination and simplification schemes. RQ6 examines quantile and calibration interval coverage, width, and their robustness.
 
-## 4. 数据与处理
+## 4. Data and Processing
 
-Stage 3 读取已对账的 `hourly_counts_v1.csv`。Caltech {hour_counts['Caltech']:,} 小时，JPL {hour_counts['JPL']:,} 小时。一条档案源会话由文件名开始时间计入一个小时。保留零值、峰值及首尾边界标记，按原数据合约核对 SHA-256 与站点范围。正式模型排除可能不完整的边界目标和历史。此次收官只枚举原始归档元数据，未开启归档内容。
+Stage 3 reads the reconciled `hourly_counts_v1.csv`. Caltech {hour_counts['Caltech']:,} hours, JPL {hour_counts['JPL']:,} hours. Each archived source record contributes one start to the hour containing its filename timestamp. Keep zero values, peak values, and first and last boundary markers, and check SHA-256 and site range according to the original data contract. Formal models exclude boundary targets and histories that may be incomplete. This ending only enumerates the original archive metadata and does not open the archive content.
 
-## 5. 问题定义
+## 5. Problem definition
 
-第 t 个历法小时的目标 y(t) 是归档开始数。以最近已完成的小时 o 为原点，直接预测 y(o+h)，h∈{{1,3,6,24}}。发布时钟为 o+1h，允许使用届时已完成的历史。统计量的单位是记录的 starts/hour。
+The target y(t) for the tth calendar hour is the archive start number. Taking the most recently completed hour o as the origin, directly predict y(o+h), h∈{{1,3,6,24}}. The release clock is o+1h, allowing the history completed by that time to be used. The unit of statistics is logged starts/hour.
 
-## 6. 特征与可用性
+## 6. Features and availability
 
-34 列输入为目标时点的 30 个日历指标，以及原点处的 4 个历史需求特征 y(o)、y(o−23)、y(o−167) 与截至 o 的过去 24 小时平均。Seasonal Naive 使用 y(o+h−24)，对全部跨度都在发布时可用。从独立目标和已完成观测索引构造，保留标签发布时间与预测发布时间。
+The 34 column inputs are 30 calendar indicators for the target time point, and 4 historical demand characteristics y(o), y(o−23), y(o−167) at the origin and the past 24-hour average as of o. Seasonal Naive uses y(o+h−24), available at release time for all spans. Constructed from independent target and completed observation indexes, retaining label release time and predicted release time.
 
-## 7. 实验日历与协议
+## 7. Experimental Calendar and Protocol
 
-所有固定窗比较对齐源时钟 {tests[0]} 至 {tests[-1]}，各有 {len(tests):,} 个测试目标。校验时钟依据记录时间，标签在目标小时结束时释放。已统一的点模型用训练选参候选、验证 MAE 选择和可释放训练加验证最终拟合。Experiment 09 单独保留校准期，P50 与点 GB 共享更早的拟合窗口。跨站 matched 组使用重叠历史；Caltech full 保留完整历史。所有团队的原始比较保持原样。
+All fixed window comparisons are aligned to source clocks {tests[0]} to {tests[-1]}, each with {len(tests):,} test targets. The check clock is based on the recorded time and the tag is released at the end of the target hour. The unified point model is finally fit using training parameter candidates, validating MAE selection, and releasable training plus validation. Experiment 09 leaves the calibration period alone, and P50 shares an earlier fitting window with point GB. Cross-site matched groups use overlapping history; Caltech full retains the full history. The original comparisons for all teams remain intact.
 
-## 8. Experiments 01–03 传统基准
+## 8. Experiments 01–03 Traditional Benchmark
 
-研究问题是可复现的一小时性能和训练集公平性。现行分数使用统一最终重拟合，原先 train-only Ridge 与不同长度历史协议保留在历史审查。MAE 优胜和 RMSE 优胜分别报告。早期历史包的 3,384 样本口径仅用于回归检查，正式窗口排除末端小时。
+The research questions are reproducible one-hour performance and training set fairness. The current scores were refitted using a unified final refit, and the original train-only Ridge protocol with different length histories was retained under historical review. MAE wins and RMSE wins are reported separately. The 3,384 sample size of the early history package is used only for regression checks, with the formal window excluding end hours.
 
-{md(["方法","版本","MAE","RMSE","R²"],h1)}
+{md(["method","Version","MAE","RMSE","R²"],h1)}
 
-## 9. Experiment 04 多跨度
+## 9. Experiment 04 Multi-span
 
-复用 34 列、MAE 选参和最终重拟合协议，模型按跨度分别训练。记录误差随跨度的变化，并用同键避免目标样本构成成为解释。下表是原实验候选的最低分，恒零和晚期模型在第 14 节。
+The 34 columns, MAE parameters, and final refitting protocol are reused, and the models are trained separately by horizon. Record the error as a function of span and use the same key to avoid the target sample composition becoming an explanation. The table below shows the minimum scores for the original experimental candidates, constant zero and late models in Section 14.
 
-{md(["跨度","最低 MAE 模型","MAE","最低 RMSE 模型","RMSE"],horizons)}
+{md(['Horizon (h)',"Lowest MAE model","MAE","lowest RMSE model","RMSE"],horizons)}
 
-## 10. Experiments 05–06 双向迁移
+## 10. Experiments 05–06 Bidirectional transfer
 
-Experiment 05 独立核查共同源时钟、释放约束和站点隔离。Experiment 06 将源站训练的 Ridge、Random Forest 和 Gradient Boosting 沿用到另一站，目标站滚动已完成历史可作输入，匹配同站使用同历法，以隔离目标分布与比较时窗。下表对原始未截断学习模型及四个跨度分别算差值范围，正差表示跨站较差。两站均值、零比例与设备归档差异提供转移困难的线索，档案无法确定成因。
+Experiment 05 Independently verifies common source clocks, release constraints, and site isolation. Experiment 06 applies the Ridge, Random Forest and Gradient Boosting trained on the source station to another station. The rolling completion history of the target station can be used as input. The same calendar method is used to match the same station to isolate the target distribution and comparison time window. The following table calculates the difference ranges for the original untruncated learning model and the four horizons. A positive difference indicates poor performance across sites. Differences in means, zero ratios and equipment archives between the two sites provide clues to transfer difficulties, the archives being unable to determine the cause.
 
-{md(["方向","比较数","MAE 差范围","RMSE 差范围","跨站偏差范围","MAE 恶化数","RMSE 恶化数"],transfer)}
+{md(["direction",'Comparisons',"MAE difference range","RMSE difference range","Cross-site deviation range",'Cases with higher MAE','Cases with higher RMSE'],transfer)}
 
-## 11. Experiment 07 两类混合专家
+## 11. Experiment 07 Two types of mixed experts
 
-Hurdle 通过发生概率乘条件正值数量预测期望，季节残差法用机器学习估计带符号的同季节差。下表统计最终截断模型比 Seasonal Naive 误差更低的跨度数。正值组的收益可能被零值组损失抵消。类别概率和正值数量分别评分，发生分类的 0.5 阈值与第 14 节的点预测正值规则独立。
+Hurdle predicts expectations by multiplying the probability of occurrence by the number of conditional positive values, and the seasonal residual method estimates signed seasonal differences using machine learning. The table below counts the number of spans at which the final truncated model has a lower error than Seasonal Naive. Gains in the positive value group may be offset by losses in the zero value group. Class probability and number of positives are scored separately, and the 0.5 threshold for occurrence of classification is independent of the point prediction positivity rule of Section 14.
 
-{md(["站点","模型","整体 MAE","整体 RMSE","零值 MAE","正值 MAE"],e7)}
+{md(["site","Model","Overall MAE","Overall RMSE",'Zero-count MAE','Positive-count MAE'],e7)}
 
-## 12. Experiment 08 自适应组合
+## 12. Experiment 08 Adaptive Combination
 
-归档预测先用扩展式时间 OOF 得到门控训练输入，再由正式验证选择静态权重、概率阈值或线性/小型 tanh softmax 门。最终拟合覆盖已释放训练与验证标签，冻结门权重函数。固定窗源站迁移与目标站测试前校准单列。下表较低误差计数的比较方法不使用目标测试调参。
+Archival prediction uses extended temporal OOF to obtain gated training inputs, followed by formal validation to select static weights, probabilistic thresholds, or linear/small tanh softmax gates. The final fit covers the released training and validation labels and freezes the gate weight function. Fixed window single column calibration before source station transfer and target station testing. The lower error count comparison method in the table below does not use target test tuning.
 
-{md(["站点","指标","完整门胜优化静态","完整门胜规则","完整门胜中位数"],e8)}
+{md(["site","index",'Full gate beats optimized static','Full gate beats rule gate','Full gate beats median Hurdle'],e8)}
 
-## 13. Experiment 09 概率预测
+## 13. Experiment 09 Probabilistic Forecasting
 
-对 P10、P50、P90 按 pinball 独立选参、非负重排，使用末 28 天的独立校准集和有限样本顺序秩拟合 CQR。滚动测试用末 14 天校准，保留更早验证供选参。P50 在主固定窗八个设置中有 {vp} 个 MAE 低于同拟合期点 GB、有 {vz} 个低于恒零。主同站测试行的 {central_zeros:.2%} 输出 P50=0。低 MAE 与恒零对照间的关系可直接核对。P50、点 GB、零值和季节基准逐键对齐。
+For P10, P50, and P90, independent parameter selection and non-negative rearrangement were performed by pinball, and CQR was fitted using the independent calibration set of the last 28 days and limited sample sequential rank. Rolling testing uses the last 14 days for calibration, leaving earlier validation optional. P50 Among the eight settings of the main fixed window, {vp} MAEs are lower than the homogeneous period point GB, and {vz} are lower than constant zero. The {central_zeros:.2%} output P50=0 of the main station test line. The relationship between low MAE and constant zero control can be checked directly. P50, point GB, zero value, and seasonal benchmarks are aligned key by key.
 
 {cov_table}
 
-[官方测试区间](../results/figures/probabilistic_forecasting/02_prediction_intervals.png) · [分组覆盖与宽度](../results/figures/probabilistic_forecasting/07_demand_regime_intervals.png) · [源校准跨站区间](../results/figures/probabilistic_forecasting/10_cross_site_coverage.png)
+[Official test interval](../results/figures/probabilistic_forecasting/02_prediction_intervals.png) · [Group coverage and width](../results/figures/probabilistic_forecasting/07_demand_regime_intervals.png) · [Source calibration cross-site interval](../results/figures/probabilistic_forecasting/10_cross_site_coverage.png)
 
-## 14. 最终同键模型比较
+## 14. Final comparison on matched test keys
 
-固定窗每站的回顾性最低分如下，含恒零、已出版的模型变体和 Experiment 09 点预测。截止同键比较并未改变各实验拟合窗口。并列及对应协议见 CSV 原精度。最低训练模型一列仅排除两项免拟合基准。
+The retrospective minimum scores per station for the fixed window are as follows, with constant zero, published model variants, and Experiment 09 point predictions. Cutting off isokey comparisons did not change the fitting window for each experiment. See CSV original precision for parallel and corresponding protocols. The minimum training model column excludes only two fitting-free benchmarks.
 
-{md(["站点","跨度","最低 MAE","MAE","最低 RMSE","RMSE","最低 MAE 训练模型","训练模型 MAE"],wrank)}
+{md(["site",'Horizon (h)',"Minimum MAE","MAE","Minimum RMSE","RMSE","Minimum MAE trained model","Training model MAE"],wrank)}
 
-恒零和 Seasonal Naive 的比较在所有跨度与迁移目标上均按测试键保存。两站 1h 示例给出正值识别与计数误差之间的区别。
+Comparisons of Constant Zero and Seasonal Naive are saved with the test key on all spans and transfer targets. Two station 1h example gives the difference between positive value recognition and counting errors.
 
-{md(["站点","n","零值比例","恒零 MAE","季节 MAE","恒零 RMSE","季节 RMSE","恒零正值 MAE","季节正值 MAE","恒零正值召回"],by_site)}
+{md(["site","n",'Zero-count fraction',"Constant zero MAE","Season MAE","Constant zero RMSE",'Seasonal RMSE','Constant Zero positive-count MAE','Seasonal positive-count MAE','Constant Zero positive-count recall'],by_site)}
 
-恒零每小时输出零，均值偏差等于负的平均归档需求。它在有正值标签时召回为 0。点预测发生诊断使用严格大于 0 的统一阈值，未进行测试阈值优化。恒零无预测正类时精度采用 0 的记录惯例，同时标明未定义。低总体 MAE 无法支持把恒零视为能识别活动的运营预测。
+Constant Zero outputs zero every hour, and the mean deviation is equal to the negative average archiving demand. It has a recall of 0 when there is a positive label. Point prediction occurrence diagnostics use a uniform threshold strictly greater than 0, with no test threshold optimization. When there is no predicted positive class at constant zero, the accuracy adopts the recording convention of 0 and is marked as undefined. A low overall MAE does not support operating forecasts that treat constant zero as identifying activity.
 
-[零值和正值基准图](../results/figures/stage3_final/constant_zero_demand_regimes.png) · [完整模型比较 CSV](../results/metrics/stage3_final/consolidated_point_comparison.csv)
+[Zero and positive value benchmark plot](../results/figures/stage3_final/constant_zero_demand_regimes.png) · [Full model comparison CSV](../results/metrics/stage3_final/consolidated_point_comparison.csv)
 
-## 15. 消融与时间稳健性
+## 15. Ablation and temporal robustness
 
-Experiment 08 的门控输入消融在 Caltech 观察到去日历的改进，JPL 去掉 Hurdle 则削弱表现。三段预设滚动窗确认结果随时期变化。下表点模型列按每站四个跨度计相对 Seasonal Naive 的 MAE 获胜数，CQR 列给出同窗四跨度的覆盖范围。两类分析训练时窗有重叠，区块重采样的 24h 及 168h 区间仅反映所观察时段。
+The gated input ablation of Experiment 08 observed improvements in calendar removal at Caltech, and removal of Hurdle in JPL impaired performance. The three-section preset rolling window confirms that the results change over time. The point model column in the table below calculates MAE wins relative to Seasonal Naive based on four horizons per station, and the CQR column gives the coverage of the classmate's four horizons. The training time windows of the two types of analysis overlap, and the 24h and 168h intervals of block resampling only reflect the observed period.
 
-{md(["窗口","站点","Hurdle","季节残差","完整门","CQR 总体覆盖范围"],rollrows)}
+{md(["window","site","Hurdle","Seasonal residuals",'Full gate',"CQR overall coverage"],rollrows)}
 
-## 16. 研究问题总结
+## 16. Summary of research questions
 
-- **RQ1** 四个跨度的最优模型和误差排序会变化，跨度大小不能单独决定误差。相同测试键保留了跨跨度可比性。
-- **RQ2** 均值类、分位数类、门控与季节基准各自优化不同目标。复杂模型的优势集中在特定站点、跨度或损失。
-- **RQ3** 归档零非常常见，压低总体 MAE 的方法可能牺牲活动识别。应同时看正值误差、召回、预测偏差和分组区间。
-- **RQ4** 源站和目标站分布不同，跨站偏差与损失方向不一致。使用目标历史能检验有限的参数迁移，时区未知限制对日历可迁移性的解释。
-- **RQ5** 动态权重能利用某些需求分组中的专家互补，但简单权重常取得更好的 RMSE，且第三个窗口无 MAE 优势。中位数诊断进一步表明组件目标影响排序。
-- **RQ6** 分位数给出了逐小时区间，CQR 把校准分数映射到明确的调整量。离散零值、时间依赖和迁移使经验覆盖随窗口与分组变化。宽度、区间分数和正值覆盖应联合判断。
+- **RQ1** The optimal model and error ranking of the four horizons will change, and the span size cannot determine the error alone. Identical test keys preserve comparability across spans.
+- **RQ2** Mean class, quantile class, gate and seasonal benchmark each optimize different goals. The advantages of complex models focus on specific sites, spans, or losses.
+- **RQ3** Archive zeros are very common and methods that drive down the overall MAE may sacrifice activity recognition. Positive error, recall, prediction bias, and grouping intervals should be looked at together.
+- **RQ4** The source site and target site are distributed differently, and the cross-site deviation is inconsistent with the direction of loss. Using target history enables testing of limited parameter transfer, and unknown time zones limit the interpretation of calendar portability.
+- **RQ5** Dynamic weights can take advantage of expert complementarity in certain demand groups, but simple weights often achieve better RMSE, and there is no MAE advantage in the third window. Median diagnostics further indicate that component targets influence ranking.
+- **RQ6** Quantiles give hourly intervals, and CQR maps calibration scores to unambiguous adjustments. Discrete zeros, time dependence, and transfer enable empirical coverage to vary across windows and groupings. Width, interval fraction, and positive value coverage should be judged jointly.
 
-## 17. 实际研究贡献
+## 17. Actual research contribution
 
-1. 以可核查的归档目标与发布时点构造两站、四跨度的直接滚动预测流程。
-2. 通过共同目标键、匹配对照和同源拟合隔离，系统比较模型和跨站迁移。
-3. 将恒零、需求分组、Hurdle、季节修正和时间 OOF 组合置于可复查的实验框架，展示收益与失败时期。
-4. 以时间隔离的 CQR、同拟合期点模型、区块区间及分组覆盖记录预测不确定性。
+1. Construct a two-stop, four-span direct rolling forecast process with verifiable archiving targets and forecast issue times.
+2. Systematic comparison of models and cross-site transfer through common target keys, matched controls, and homologous fit isolation.
+3. Put constant zero, demand grouping, Hurdle, seasonal correction and temporal OOF combinations into a re-examineable experimental framework, demonstrating periods of gain and failure.
+4. Record forecast uncertainty with time-isolated CQR, homogeneous period point models, block intervals, and group coverage.
 
-## 18. 局限与审查
+## 18. Limitations and Censorship
 
-{md(["主题","证据","影响","后续核验"],[[r[k] for k in ["topic","evidence","implication","next_validation"]] for r in LIMITATIONS])}
+{md(["theme","evidence","Influence","Follow-up verification"],[[r[k] for k in ["topic","evidence","implication","next_validation"]] for r in LIMITATIONS])}
 
-{md(["实验","核验方式","状态","范围"],aud)}
+{md(["experiment","Verification method","state","scope"],aud)}
 
-## 19. 结论
+## 19. Conclusion
 
-项目完成了从小时档案输入、点预测、跨站、需求分组到概率区间的闭环。模型选择依赖业务关注的损失；应用区间前应确认关心分组、时间段和站点的经验覆盖。最终排行榜描述当前两站窗口，仍保留各研究的实验差异。
+The project completed the closed loop from hourly file input, point prediction, cross-site, demand grouping to probability interval. Model selection depends on the loss of business concern; the empirical coverage of the concern group, time period and site should be confirmed before applying the interval. The final ranking describes the current two-station window, and still retains the experimental differences of each study.
 
-## 20. 后续研究
+## 20. Follow-up research
 
-优先取得可信会话时间及运营元数据，并对更多站点和时期作冻结评估。后续会话级阶段先验证原始遥测和关联键，再比较短前缀的简单模型与小型序列编码器。具体依赖与首个试验建议见 [Stage 4 就绪评估](STAGE4_READINESS_ASSESSMENT.md)。
+Prioritize access to trusted session times and operational metadata, and conduct frozen assessments of more sites and periods. A subsequent session-level stage verifies the raw telemetry and associated keys before comparing a simple model with short prefixes to a small sequence encoder. See [Stage 4 Readiness Assessment](STAGE4_READINESS_ASSESSMENT.md) for specific dependencies and first trial recommendations.
 """
 
 
 INDEX = """# Stage 3 Research Index
 
-数据入口是 `data/processed/hourly_counts_v1.csv`，时间与标签约定见 `config/data_contract.yaml`。全过程取 source_clock，时区及实际覆盖为 unknown。正式结果和复现入口如下。
+The data entry is `data/processed/hourly_counts_v1.csv`. For time and label convention, see `config/data_contract.yaml`. The whole process takes source_clock, and the time zone and actual coverage are unknown. The official results and reproduction entry are as follows.
 
-| 阶段 | 研究报告 | 运行或复核入口 |
+| Stage | Research Report | Run or Review Entry |
 |---|---|---|
-| 档案审查 | [Stage 2 审查](00_stage2_audit.md) · [复用决策](00_data_reuse_decision.md) | Stage 2 只读源与 Stage 3 数据来源 JSON |
-| 01–03 | [数据合约](01_data_contract_and_baseline.md) · [特征/切分](02_feature_and_split_validation.md) · [统一 1h](03_unified_1h_revision.md) · [传统模型](03_tree_models_1h.md) | `experiments/02_feature_validation/run_validation.py --check-only` · `experiments/03_tree_models_1h/run_comparison.py --verify` |
-| 04 | [四跨度直接预测](04_multi_horizon_analysis.md) | `experiments/04_multi_horizon/run_multi_horizon.py --verify` |
-| 05–06 | [迁移设计](05_cross_site_experimental_design.md) · [双向迁移](06_cross_site_analysis.md) | `experiments/05_cross_site_audit/audit_common_window.py --verify` · `experiments/06_cross_site_training/run_cross_site.py --verify` |
-| 07 | [Hurdle 与残差](07_advanced_forecasting.md) · [滚动补充](07_robustness_supplement.md) | `experiments/07_advanced_forecasting/verify_experiment.py` |
-| 08 | [自适应混合](08_adaptive_hybrid.md) | `experiments/08_adaptive_hybrid/verify_experiment.py` |
-| 09 | [概率预测](09_probabilistic_forecasting.md) | `experiments/09_probabilistic_forecasting/run_probabilistic_forecasting.py --verify` · `verify_experiment.py` 同目录 |
-| 收官 | [最终学术报告](STAGE3_FINAL_REPORT.md) · [完成清单](STAGE3_COMPLETION_CHECKLIST.md) · [后续阶段就绪评估](STAGE4_READINESS_ASSESSMENT.md) | `experiments/09_probabilistic_forecasting/integrate_stage3.py --verify` · `verify_frozen_inputs.py` 同目录 |
+| Archive Review | [Stage 2 Review](00_stage2_audit.md) · [Reuse Decision](00_data_reuse_decision.md) | Stage 2 Read-Only Source vs. Stage 3 Data Source JSON |
+| 01–03 | [Data Contract](01_data_contract_and_baseline.md) · [Features/Segmentation](02_feature_and_split_validation.md) · [Unity 1h](03_unified_1h_revision.md) · [Traditional Model](03_tree_models_1h.md) | `experiments/02_feature_validation/run_validation.py --check-only` · `experiments/03_tree_models_1h/run_comparison.py --verify` |
+| 04 | [Four-span direct forecast](04_multi_horizon_analysis.md) | `experiments/04_multi_horizon/run_multi_horizon.py --verify` |
+| 05–06 | [Transfer design](05_cross_site_experimental_design.md) · [Two-way transfer](06_cross_site_analysis.md) | `experiments/05_cross_site_audit/audit_common_window.py --verify` · `experiments/06_cross_site_training/run_cross_site.py --verify` |
+| 07 | [Hurdle with residuals](07_advanced_forecasting.md) · [Rolling supplement](07_robustness_supplement.md) | `experiments/07_advanced_forecasting/verify_experiment.py` |
+| 08 | [Adaptive Hybrid](08_adaptive_hybrid.md) | `experiments/08_adaptive_hybrid/verify_experiment.py` |
+| 09 | [Probability prediction](09_probabilistic_forecasting.md) | `experiments/09_probabilistic_forecasting/run_probabilistic_forecasting.py --verify` · `verify_experiment.py` same directory |
+| Closing | [Final Academic Report](STAGE3_FINAL_REPORT.md) · [Completion Checklist](STAGE3_COMPLETION_CHECKLIST.md) · [Follow-up Stage Readiness Assessment](STAGE4_READINESS_ASSESSMENT.md) | `experiments/09_probabilistic_forecasting/integrate_stage3.py --verify` · `verify_frozen_inputs.py` Same Contents |
 
-上述入口在 Stage 3 根下用 `python -X utf8 -B` 调用。个别历史点模型逐位比较受浮点尾数影响时，可用本阶段 `replay_legacy_point.py 03|04|06` 分别核验。它保留非浮点精确比较，数值容差绝对和相对均为 2e−11，单列图哈希结果。
+The above entry is called with `python -X utf8 -B` under the Stage 3 root. When the bit-by-bit comparison of individual historical point models is affected by floating point mantissas, `replay_legacy_point.py 03|04|06` can be used to verify them separately at this stage. It preserves non-floating point exact comparisons, has numerical tolerances of 2e−11 both absolute and relative, and single-column graph hash results.
 
-**原精度结果。** `results/metrics/stage3_final/` 提供恒零比较、各设定的全部同键点结果、最佳 MAE/RMSE、匹配迁移差值、适应性对照、概率指标副本、滚动比较和局限。逐小时恒零、历史指标审查、输入 SHA-256、原始元数据盘点、复现审查与冻结清单位于 `results/tables/stage3_final/`。
+**Original accuracy results.** `results/metrics/stage3_final/` provides constant zero comparison, all key point results for each setting, best MAE/RMSE, match transfer difference, adaptive control, probability indicator copy, rolling comparison and limitations. Hourly constant zero, historical metric review, input SHA-256, raw metadata inventory, reproduction review and freeze list at `results/tables/stage3_final/`.
 
-**概率细节。** `results/metrics/probabilistic_forecasting/` 为原精度点、分位数、区间、区块 bootstrap 与约束频率；`results/tables/probabilistic_forecasting/` 为逐行分位数、校准分数、候选预测、配置和各时间键哈希。图分别位于 `results/figures/probabilistic_forecasting/` 和 `results/figures/stage3_final/`。执行记录集中于 `logs/phase10_probabilistic_forecasting.log`。
+**Probability details.** `results/metrics/probabilistic_forecasting/` is the original precision point, quantile, interval, block bootstrap and constraint frequency; `results/tables/probabilistic_forecasting/` is the row-by-row quantile, calibration score, candidate prediction, configuration and each time key hash. Figures are located at `results/figures/probabilistic_forecasting/` and `results/figures/stage3_final/` respectively. Execution records are centered on `logs/phase10_probabilistic_forecasting.log`.
+
+## GitHub release scope
+
+The original revalidation order for this index was against the complete local research archive. Please read the GitHub subset first [Stage 3 release entrance](../README.md) and [data and reproduction instructions](../../docs/data-and-repro.md). Use `python -B -X utf8 verify_release.py --features` to check published data, 1h scores, and two-stop four-span causality without the need for the old `2/` catalog. Large hourly forecasts, calibration details, and raw inventory files are not uploaded; full verification commands that require them cannot yet be run independently on this subset.
 """
 
-READINESS = """# Stage 4 就绪评估
+READINESS = """# Stage 4 Readiness Assessment
 
-- **可复用。** Stage 2 会话路径和源时钟起点清单、Stage 3 小时对账与来源 SHA-256、标签发布时间约束、按时间和站点分割的验证框架，以及点和区间的比较流程。小时结果可作为外部基线。
-- **首轮需核验的原始字段。** 归档文件名中的站点、设备/端口、会话标识候选与开始时间，记录内带偏移的时间戳，充电状态，电流、pilot current、电压、功率和累计能量（如存在）。逐档检验列名、单位、设备标识是否稳定、起止时间、采样率、重复/逆序时间、缺测、设备断连、长间隔、能量重置及会话之间重叠。通过可信 `sessionID` 或 `connectionTime` 做关联对账，外部时间证据优先。
-- **充分性。** 现有会话索引支持定位源文件、构建分组和检查归档覆盖。只有索引与小时计数无法提供 CNN、LSTM 或 TCN 的输入张量。历史最小抽查已经发现极短会话、同秒多记录及空字段，未知完整样本的可用比例和标签质量。全量序列适用性尚待验证。
-- **先冻结独立验证条件。** 分层抽样覆盖两个站点、设备、长短会话和零值附近区间。定义去重及补齐策略、最短前缀、能量标签的观测完整性、右删失和时点可用约束。会话及设备重复应按时间隔离并保留同站及跨站测试，变换参数只用训练样本。
-- **推荐首个实验。** 在完整且可对账的已开始会话中，使用首个可用 5 或 10 分钟预测会话剩余时长。先固定前缀和 MAE/RMSE，与站点/时段中位数及简单特征回归做同样本比较。通过数据验证后再加入小型 CNN 或 TCN 检验增益。输入不得使用标签时点之后的会话片段。
+- **Reusable components.** Stage 2 session paths and source-clock start timestamps; Stage 3 hourly reconciliation and source SHA-256 hashes; label-availability constraints; temporal and site-specific validation; and point/interval evaluation. Hourly results provide a reference for the later session-level work.
+- **Raw fields to audit.** Check site, device/port, candidate session identifiers, and start times from filenames; offset-aware telemetry timestamps; charging status; current; pilot current; voltage; power; and cumulative energy where available. Audit column names, units, device-ID consistency, endpoints, sampling rates, duplicate or reversed timestamps, missing observations, disconnections, long gaps, energy resets, and overlapping sessions. Reconcile against trusted `sessionID` or `connectionTime` metadata, prioritizing independent timestamp evidence.
+- **Data sufficiency.** The session index can locate source files, define groups, and audit archive coverage. An index and hourly counts alone do not supply CNN, LSTM, or TCN input tensors. Earlier spot checks found very short sessions, multiple observations within a second, and empty fields. The usable fraction and label quality of the full archive remain unverified.
+- **Validation design.** Stratify initial sampling across sites, devices, session lengths, and periods near zero-count intervals. Define deduplication, imputation, minimum prefix length, energy-label completeness, right censoring, and availability at prediction time. Isolate linked sessions and repeated device records across temporal partitions, retain same-site and cross-site tests, and fit transformations on training data only.
+- **Initial experiment.** For complete, reconciled sessions, predict remaining duration using the first available 5 or 10 minutes. Freeze the prefix definition and evaluate MAE/RMSE against site/time-period medians and simple feature regression on identical records. After validating the data, test a small CNN or TCN. Inputs must exclude all session observations occurring after the prediction cutoff.
 
-本文件记录后续可行性及前置条件。此阶段只做归档元数据一致性检查。
+This assessment records the prerequisites proposed at the end of Stage 3. Its archive checks covered metadata consistency; subsequent Stage 4 files are outside the Stage 3 validation scope.
 """
 
 
@@ -460,22 +464,22 @@ def integration(out):
         Path("reports/STAGE3_FINAL_REPORT.md"):closure_report(project,merged,winner,paired,adapt,interval,point,pred,audit),
         Path("reports/STAGE3_RESEARCH_INDEX.md"):INDEX,
         Path("reports/STAGE4_READINESS_ASSESSMENT.md"):READINESS,
-        Path("reports/STAGE3_COMPLETION_CHECKLIST.md"):f"""# Stage 3 完成清单
+        Path("reports/STAGE3_COMPLETION_CHECKLIST.md"):f"""# Stage 3 Completion Checklist
 
-- [x] 恒零基准覆盖两站、四跨度及同站与跨站目标，保存零/正值分组与发生指标。
-- [x] Experiment 09 分位数与点对照覆盖主固定窗口并使用相同目标时点。
-- [x] 单独划分校准，严格清除未释放标签，冻结模型和有限样本调整。
-- [x] 点、分位数、区间和零/正值指标均可从保存的预测重算。
-- [x] 三个有效历史滚动测试、24h 和 168h 区块统计。
-- [x] 复核 Experiments 01–09，包含历史点预测逐键评分回读及重要训练重跑。
-- [x] 对保存的概率结果进行独立计算验证和干净进程重放。
-- [x] 完成最终研究报告、研究索引和 Stage 4 就绪评估。
-- [x] 复核 {len(prior):,} 个历史 Stage 2/3 文件 SHA-256，旧指标与预测均保留。
-- [x] 复核 {len(raw):,} 个原始树文件的路径、大小与纳秒修改时间，归档内容未打开。
-- [x] 保存配置、版本、可复查的分割哈希及冻结清单。
-- [x] 记录时区、覆盖、分组覆盖、数据范围及时间依赖限制。
+- [x] The constant zero benchmark covers two stations, four horizons, and same-site and cross-station targets, and saves zero/positive value grouping and occurrence indicators.
+- [x] Experiment 09 Quantile versus point comparison overlays the main fixed window and uses the same target time points.
+- [x] Separate partitioning of calibrations, strict purging of unreleased tags, frozen models and limited sample adjustments.
+- [x] Point, quantile, interval and zero/positive indicators can all be recalculated from saved forecasts.
+- [x] Three valid historical rolling tests, 24h and 168h block statistics.
+- [x] Review Experiments 01–09, including key-by-key scoring readback of historical point predictions and important training reruns.
+- [x] Independent computational verification and clean process replay of saved probability results.
+- [x] Complete final research report, research index and Stage 4 readiness assessment.
+- [x] Review {len(prior):,} historical Stage 2/3 files SHA-256, old indicators and predictions are retained.
+- [x] Review the path, size and nanosecond modification time of {len(raw):,} original tree files, the archive content is not opened.
+- [x] Save configurations, versions, reviewable split hashes and freeze lists.
+- [x] Document time zone, coverage, group coverage, data range and time dependent constraints.
 
-复现审查状态与浮点容差见 `results/tables/stage3_final/experiment_replay_audit.csv`。最终清单为 `results/tables/stage3_final/final_artifact_manifest.csv`。原始归档的核查为元数据级。冻结为文件清单和 SHA-256 校验，不改变文件权限。
+See `results/tables/stage3_final/experiment_replay_audit.csv` for reproduction review status and floating point tolerance. The final listing is `results/tables/stage3_final/final_artifact_manifest.csv`. Verification of the original archive is at the metadata level. Freeze for file manifest and SHA-256 verification, no change to file permissions.
 """,
     }
     for path,text in reports.items():

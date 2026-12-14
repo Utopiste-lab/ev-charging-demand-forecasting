@@ -118,7 +118,7 @@ def execute(project, out, *, poison=False):
                     saved[name] = p[name]
                 assert len(saved) == project.cfg["rolling"]["test_days"] * 24 and saved.index.is_unique
                 forecasts.append(saved)
-                trials.extend({**meta, **r, "parameters": json.dumps(r["parameters"], sort_keys=True)}
+                trials.extend({**meta,**r, "parameters": json.dumps(r["parameters"], sort_keys=True)}
                               for r in options)
                 splits.extend(dict(r, window=label) for r in keys)
                 print(f"Part I rolling {label} {case} {h}h verified", flush=True)
