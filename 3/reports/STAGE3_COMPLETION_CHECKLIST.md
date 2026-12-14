@@ -1,16 +1,16 @@
-# Stage 3 完成清单
+# Stage 3 Completion Checklist
 
-- [x] 恒零基准覆盖两站、四跨度及同站与跨站目标，保存零/正值分组与发生指标。
-- [x] Experiment 09 分位数与点对照覆盖主固定窗口并使用相同目标时点。
-- [x] 单独划分校准，严格清除未释放标签，冻结模型和有限样本调整。
-- [x] 点、分位数、区间和零/正值指标均可从保存的预测重算。
-- [x] 三个有效历史滚动测试、24h 和 168h 区块统计。
-- [x] 复核 Experiments 01–09，包含历史点预测逐键评分回读及重要训练重跑。
-- [x] 对保存的概率结果进行独立计算验证和干净进程重放。
-- [x] 完成最终研究报告、研究索引和 Stage 4 就绪评估。
-- [x] 复核 242 个历史 Stage 2/3 文件 SHA-256，旧指标与预测均保留。
-- [x] 复核 59,585 个原始树文件的路径、大小与纳秒修改时间，归档内容未打开。
-- [x] 保存配置、版本、可复查的分割哈希及冻结清单。
-- [x] 记录时区、覆盖、分组覆盖、数据范围及时间依赖限制。
+- [x] The constant zero benchmark covers two stations, four horizons, and same-site and cross-station targets, and saves zero/positive value grouping and occurrence indicators.
+- [x] Experiment 09 Quantile versus point comparison overlays the main fixed window and uses the same target time points.
+- [x] Separate partitioning of calibrations, strict purging of unreleased tags, frozen models and limited sample adjustments.
+- [x] Point, quantile, interval and zero/positive indicators can all be recalculated from saved forecasts.
+- [x] Three valid historical rolling tests, 24h and 168h block statistics.
+- [x] Review Experiments 01–09, including key-by-key scoring readback of historical point predictions and important training reruns.
+- [x] Independent computational verification and clean process replay of saved probability results.
+- [x] Complete final research report, research index and Stage 4 readiness assessment.
+- [x] Review 242 historical Stage 2/3 files SHA-256, old indicators and predictions are retained.
+- [x] Review of path, size and nanosecond modification time of 59,585 original tree files, archive content not opened.
+- [x] Save configurations, versions, reviewable split hashes and freeze lists.
+- [x] Document time zone, coverage, group coverage, data range and time dependent constraints.
 
-复现审查状态与浮点容差见 `results/tables/stage3_final/experiment_replay_audit.csv`。最终清单为 `results/tables/stage3_final/final_artifact_manifest.csv`。原始归档的核查为元数据级。冻结为文件清单和 SHA-256 校验，不改变文件权限。
+See `results/tables/stage3_final/experiment_replay_audit.csv` for reproduction review status and floating point tolerance. The final listing is `results/tables/stage3_final/final_artifact_manifest.csv`. Verification of the original archive is at the metadata level. Freeze for file manifest and SHA-256 verification, no change to file permissions.

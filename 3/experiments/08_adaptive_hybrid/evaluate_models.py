@@ -205,24 +205,24 @@ def run_case(project, case, source, target, h, window, windows, cached, poison):
         assert r["fit_sha256"] == timestamp_hash(keys)
         frames["fit"].append(dict(r, **meta, last_label_available=ledger.loc[keys, "target_end"].max()))
     for gate, (model, parameters) in s["gates"].items():
-        frames["fit"].append({**meta, **gate_checks, "component": gate, "parameters_sha256": parameter_digest(model),
+        frames["fit"].append({**meta,**gate_checks, "component": gate, "parameters_sha256": parameter_digest(model),
                               "configuration": json.dumps(parameters, sort_keys=True)})
     for name in ("Static optimized", "Rule gate"):
         parameters = s["static"] if name == "Static optimized" else s["rule"]
-        frames["fit"].append({**meta, **gate_checks, "component": name,
+        frames["fit"].append({**meta,**gate_checks, "component": name,
                               "configuration": json.dumps(parameters, sort_keys=True)})
     if adapt is not None:
-        frames["fit"].append({**meta, **adapt})
+        frames["fit"].append({**meta,**adapt})
     for r in frames["fit"]:
         assert r["last_label_available"] <= first_test
         r["first_test_issue"] = first_test
         r["future_observation_perturbation"] = "passed"
     for r in s["review"]:
-        frames["trials"].append({**meta, **r, "selection_site": source, "selection_partition": "validation",
+        frames["trials"].append({**meta,**r, "selection_site": source, "selection_partition": "validation",
                                  "parameters": json.dumps(r["parameters"], sort_keys=True)})
     if source == target:
         for r in s["prefix_trials"]:
-            frames["trials"].append({**meta, **r, "selection_site": source, "selection_partition": "OOF prefix",
+            frames["trials"].append({**meta,**r, "selection_site": source, "selection_partition": "OOF prefix",
                                      "parameters": json.dumps(r["parameters"], sort_keys=True)})
         frames["manifest"].extend(dict(r, **meta) for r in s["manifest"])
         if windows is None:

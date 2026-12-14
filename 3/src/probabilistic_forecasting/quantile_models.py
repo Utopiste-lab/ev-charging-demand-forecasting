@@ -13,7 +13,7 @@ def pinball(y, p, q):
 
 def estimator(label, options, seed):
     kw = {"loss": "quantile", "alpha": QUANTILES[label]} if label in QUANTILES else {"loss": "squared_error"}
-    return GradientBoostingRegressor(**kw, **options, random_state=seed, n_iter_no_change=None)
+    return GradientBoostingRegressor(**kw,**options, random_state=seed, n_iter_no_change=None)
 
 
 def quantile_rearrangement(raw):

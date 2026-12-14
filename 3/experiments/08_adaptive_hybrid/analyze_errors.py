@@ -204,7 +204,7 @@ def median_diagnostics(prediction):
         mae, rmse = np.abs(error).mean(), np.sqrt(np.square(error).mean())
         rows.append([title(case), horizon, f"{mae:.6f}", f"{rmse:.6f}", f"{zero_mae:.6f}", f"{zero_rmse:.6f}",
                      f"{np.abs(frame[f'model:{ADAPTIVE}'].to_numpy() - y).mean():.6f}"])
-    return table(["设定", "跨度", "中位数 MAE", "中位数 RMSE", "恒零 MAE", "恒零 RMSE", "完整门 MAE"], rows)
+    return table(['Setting', 'Horizon (h)', "Median MAE", "Median RMSE", "Constant zero MAE", "Constant zero RMSE", 'Full gate MAE'], rows)
 
 
 def supplement_text(project, rolling, saved, prediction, boot, median, subgroup):
@@ -251,7 +251,7 @@ def supplement_text(project, rolling, saved, prediction, boot, median, subgroup)
     empirical = []
     conditional_failures = 0
     for (site, h), sample in prediction.loc[prediction.case.isin(SITE)].groupby(["case","horizon_hours"], sort=False):
-        for label, chosen in (("全体", sample), ("p>0.5", sample.loc[sample["Hurdle probability"].gt(0.5)])):
+        for label, chosen in (("All", sample), ("p>0.5", sample.loc[sample["Hurdle probability"].gt(0.5)])):
             if len(chosen):
                 demand, median_prediction = chosen.actual, chosen["model:Hurdle median"]
                 conditional_failures += int(site == SITE[0] and label == "p>0.5"
@@ -260,47 +260,47 @@ def supplement_text(project, rolling, saved, prediction, boot, median, subgroup)
                                   f"{demand.le(median_prediction).mean():.3f}"])
     caltech_zero = sum((frame["model:Hurdle median"] - frame.actual).abs().mean() > frame.actual.mean()
                        for _, frame in prediction.loc[prediction.case.eq(SITE[0])].groupby("horizon_hours"))
-    return f"""# Experiment 07 补充验证
+    return f"""# Experiment 07 Supplementary verification
 
-原实验保存官方固定窗结果。本补充用两个站点各三段等长滚动测试补充时间外证据。预先固定的三个测试起点为 {', '.join(project.cfg['rolling']['first_test_starts'])}（source clock）。每个窗口的历法训练、验证、测试长度分别为 365、42、42 天。三段测试互不重叠，均结束于官方测试前。训练期重叠，故窗口比较仍有依赖。每窗口、站点和跨度所有方法对齐 1,008 个目标小时。Ridge、Random Forest、Gradient Boosting 使用既有训练协议，搜索使用预先固定的原候选子集。
+The original experiment saves the official fixed window results. This supplement supplements the out-of-time evidence with three equal-length rolling tests at each of the two sites. The three pre-fixed test starting points are {', '.join(project.cfg['rolling']['first_test_starts'])} (source clock). The calendar training, verification, and testing lengths of each window are 365, 42, and 42 days respectively. The three tests do not overlap with each other and all end before the official test. The training periods overlap, so window comparison is still dependent. All methods aligned for 1,008 target hours per window, site, and span. Ridge, Random Forest, and Gradient Boosting use existing training protocols, and search uses a pre-fixed subset of original candidates.
 
-## 各窗口的稳定性
+## Stability of each window
 
-下表列出截断方法相对 Seasonal Naive 改善的跨度数。每个站点–方法的跨窗口计数以 12 个窗口–跨度组合为分母，每个组合独立评分。表中的 R1–R3 列为各窗口的 MAE 改善数。
+The following table lists the number of spans that the truncation method improves over Seasonal Naive. The cross-window count for each site–method was denominated with 12 window–span combinations, with each combination scored independently. R1–R3 in the table lists the MAE improvement numbers for each window.
 
-{table(['站点','方法','MAE 改善','RMSE 改善','R1 MAE','R2 MAE','R3 MAE'], diagnostics)}
+{table(['site','method','MAE improvement','RMSE improvement','R1 MAE','R2 MAE','R3 MAE'], diagnostics)}
 
-Caltech 的逐窗口修正诊断见下表。偏差为预测减真实均值；恶化比例计算截断后残差模型绝对误差超过同一小时季节基准的小时数。
+Caltech's window-by-window correction diagnostics are shown in the table below. The deviation is the forecast minus the true mean; the deterioration ratio is calculated as the number of hours in which the absolute error of the clipped residual model exceeds the seasonal baseline for the same hour.
 
-{table(['窗口','跨度','修正后偏差','季节偏差','误差恶化比例'], corrections)}
+{table(['window','Horizon (h)','corrected deviation','Seasonal bias','Fraction with increased error'], corrections)}
 
-各窗口最低误差模型如下。不同窗口的负载水平不同，原始绝对误差应在同一窗口内解释。
+The lowest error model for each window is as follows. Different windows have different load levels and the raw absolute errors should be interpreted within the same window.
 
-{table(['站点','窗口','跨度','最低 MAE','最低 RMSE'], ranks)}
+{table(['site','window','Horizon (h)','Minimum MAE','Minimum RMSE'], ranks)}
 
-## 固定窗成对区块重采样
+## Fixed window pairwise block resampling
 
-按每一对预测的共同目标键做线性 moving-block bootstrap，每次重采样成对连续块并截取到原长度。每组 2,500 次，主分析为 168h，敏感性为 24h。RMSE 先在每次样本内算均方误差再开方。CSV 记录观测差、bootstrap 差均值、95% 百分位区间及获胜比例。下表仅计完全低于零的区间数。结果依赖当前测试窗口、块长和近似平稳性，多个比较为描述性。
+Do a linear moving-block bootstrap according to the common target key of each pair of predictions, and resample pairs of consecutive blocks each time and intercept them to the original length. 2,500 runs per group, main analysis 168h, sensitivity 24h. RMSE first calculates the mean square error within each sample and then takes the square root. CSV records observation difference, bootstrap mean difference, 95% percentile interval, and winning proportion. The table below only counts the number of intervals that are completely below zero. Results depend on the current test window, block length, and approximate stationarity, and multiple comparisons are descriptive.
 
-{table(['设定','方法','指标','168h 区间改善','24h 区间改善'], intervals)}
+{table(['Setting','method','index','168h interval improvement','24h interval improvement'], intervals)}
 
-## MAE 导向的 Hurdle
+## MAE-Directed Hurdle
 
-发生概率沿用相应窗口选出的 Experiment 07 发生分类器。只使用已释放的正需求训练行拟合多类别随机森林，在已观察到的整数支持上估计条件正值概率质量函数。若 p≤0.5，最小中位数为 0。否则使用 q=1−0.5/p，取条件正值 CDF 首次达到 q 的整数。每行验证无条件 CDF 在中位数前小于 0.5、在中位数处达到 0.5。保存所选位置两侧的 CDF。有限样本、训练支持上限和发生概率的校准误差均影响估计。此变体作为分布诊断独立比较，主混合保持原定三个专家。
+Occurrence probabilities follow the Experiment 07 occurrence classifier selected for the corresponding window. Fitting a multiclass random forest using only released positive demand training rows estimates a conditionally positive probability mass function on the observed integer support. If p≤0.5, the minimum median is 0. Otherwise use q=1−0.5/p, taking the integer at which the conditionally positive CDF first reaches q. Each row verifies that the unconditional CDF is less than 0.5 before the median and reaches 0.5 at the median. Saves the CDF on both sides of the selected position. Finite samples, training support upper bounds, and calibration errors in probability of occurrence all affect estimates. This variant serves as an independent comparison of distribution diagnostics, with the master mix remaining as originally planned for the three experts.
 
-{table(['固定窗设定','Median 胜于期望 MAE','Median 胜于期望 RMSE','Median 胜于 Seasonal Naive MAE'], medians)}
+{table(['Fixed window settings','Median beats expectation: MAE','Median beats expectation: RMSE','Median is better than Seasonal Naive MAE'], medians)}
 
-{table(['同站','真实需求组','Median 胜于期望 MAE','Median 胜于期望 RMSE'], regimes)}
+{table(['Same-site','Observed demand group','Median beats expectation: MAE','Median beats expectation: RMSE'], regimes)}
 
-以下为实际标签严格低于预测中位数及不高于预测中位数的频率。对可校准的离散中位数，0.5 应落在两者之间；分组覆盖只是样本诊断。正预测组样本较少时不宜据此认证条件分布。
+Here are the frequencies of actual labels strictly below the predicted median and no higher than the predicted median. For calibrated discrete medians, 0.5 should fall somewhere in between; group coverage is sample diagnostic only. When the number of samples in the positive prediction group is small, it is not appropriate to certify the conditional distribution accordingly.
 
-{table(['同站','跨度','概率组','小时','实际低于','实际不高于'], empirical)}
+{table(['Same-site','Horizon (h)','probability group','Hour','Observed below','Observed at or below'], empirical)}
 
-为辨别零值比例对 MAE 的影响，加入固定输出 0 的事后诊断对照。该对照无需估计。Caltech 同站有 {caltech_zero}/4 个跨度的中位数 Hurdle MAE 高于恒零。Caltech 的 p>0.5 组有 {conditional_failures}/4 个跨度实际值低于预测中位数的比例超过一半。估计分布的中位数计算已通过验证，经验条件分布在这些子组仍有校准偏差。
+To discern the impact of the zero value scale on the MAE, a post hoc diagnostic control with a fixed output of 0 was added. This comparison requires no estimation. Caltech peers have {caltech_zero}/4 horizons with a median Hurdle MAE above constant zero. Caltech's p>0.5 group has more than half of the {conditional_failures}/4 horizons with actual values below the predicted median. The calculation of the median of the estimated distribution was verified and the empirical conditional distribution still had calibration bias in these subgroups.
 
 {median_diagnostics(prediction)}
 
-两个站点均使用 source clock，时区和实际运营覆盖未知。零值表示零条归档会话。上述结论适用于归档记录及其选择的时间窗口。
+Both sites use source clocks, time zones and actual operational coverage are unknown. A value of zero indicates zero archive sessions. The above conclusions apply to archived records and their selected time windows.
 """
 
 
@@ -366,7 +366,7 @@ def main_text(score, pred, rolling, weights, subgroup, bootstrap, cross, sensiti
         total = wk.loss_difference_sum.sum()
         top = wk.loss_difference_sum.min()
         turns.append([title(site), h, f"{total / wk.n.sum():+.5f}",
-                      int(wk.loss_difference_sum.lt(0).sum()), len(wk), "是" if total < 0 <= total - top else "否"])
+                      int(wk.loss_difference_sum.lt(0).sum()), len(wk), "yes" if total < 0 <= total - top else "no"])
     complement = []
     for (case, h), sample in pred.groupby(["case", "horizon_hours"], sort=False):
         if case not in SITE:
@@ -381,81 +381,81 @@ def main_text(score, pred, rolling, weights, subgroup, bootstrap, cross, sensiti
                            *[f"{v:.1%}" for v in strict]])
     median_wins = improved(score, "Hurdle median", ADAPTIVE, "MAE")
     cap = trials.loc[trials.optimizer_status.eq("limit_reached")]
-    cap_note = (f"迭代上限影响 {len(cap)} 个候选，其中 {cap.selected.sum()} 个被验证 MAE 选中。"
-                "这些候选均在滚动窗口，日志记录了延长上限后的选参和误差对照。") if len(cap) else "所有门控候选在迭代上限内结束。"
-    return f"""# Experiment 08 自适应混合充电需求预测
+    cap_note = (f"The iteration cap affects {len(cap)} candidates, of which {cap.selected.sum()} are selected by the validation MAE."
+                "These candidates are all in a rolling window, and the log records the selection parameters and error comparison after the upper limit is extended.") if len(cap) else "All gating candidates end up within the iteration limit."
+    return f"""#Experiment 08 Adaptive Hybrid Charging Demand Forecast
 
-## 研究问题与设定
+## Research questions and settings
 
-Experiment 07 显示 Seasonal Naive 的 MAE 强，两个站点零值比例差异明显，Hurdle 和季节修正的排名随站点、跨度和需求组变化。本实验检验样本级门控是否能利用这种互补性。专家为 Seasonal Naive y(t+h−24)、期望 Hurdle pμ 的最终截断版、季节值加带符号残差的最终截断版。保留两种专家的原始值；中位数 Hurdle 作为独立诊断。既有 34 个特征、完成小时释放规则、1/3/6/24h 直接预测及边界排除规则均沿用。
+Experiment 07 shows that the MAE of Seasonal Naive is strong, the zero value ratios of the two sites differ significantly, and the rankings of Hurdle and Seasonal Correction vary with site, horizon, and demand group. This experiment examines whether sample-level gating can exploit this complementarity. The experts are Seasonal Naive y(t+h−24), the final clipped version of the expected Hurdle pμ, the final clipped version of the seasonal value plus the signed residual. The raw values from both experts are retained; the median Hurdle serves as an independent diagnosis. The existing 34 features, completion hour release rules, 1/3/6/24h direct prediction and boundary exclusion rules are all used.
 
-混合预测为 Σᵢwᵢŷᵢ，w≥0 且 Σw=1。等权为固定对照。静态权重在 0.05 间隔的单纯形网格上最小化 OOF MAE 加等权收缩惩罚 λ||w−1/3||²，再按官方验证 MAE 选 λ。规则门控按 Hurdle 的预测概率划分高低组，权重只从对应 OOF 行拟合，阈值由验证 MAE 选择。学习门控用线性 logits 或 6 单元 tanh 层，softmax 输出；输入为专家值、发生概率和已有的历史/日历特征。以 sqrt(e²+0.01²) 平滑绝对误差并加 L2，复杂度和惩罚按精确验证 MAE 选择。线性门从零开始，非线性门使用固定种子。最佳单专家同样按验证 MAE 选出。
+The hybrid prediction is Σᵢwᵢŷᵢ, w≥0 and Σw=1. Equal weight is a fixed control. The static weights minimize the OOF MAE on a 0.05-interval simplex grid plus an equal-weighted shrinkage penalty λ||w−1/3||², and then select λ according to the official validation MAE. Rule gating divides high and low groups according to Hurdle's predicted probability, weights are only fitted from corresponding OOF rows, and thresholds are selected by validation MAE. Learning gating uses linear logits or 6-unit tanh layers, softmax output; inputs are expert values, occurrence probabilities, and existing historical/calendar features. Smooth the absolute error by sqrt(e²+0.01²) and add L2, the complexity and penalty are chosen according to the exact validation MAE. Linear gates start from scratch, nonlinear gates use a fixed seed. The best single expert is also selected based on the validation MAE.
 
-## 时间顺序与适配
+## Chronological order and adaptation
 
-主 OOF 从训练期 45% 暖启动后开始，划分 4 个预测块。在首块前再划分 504h 前缀验证窗口选择 OOF 专家配置，相关标签均先于首块发布。每块用已释放的更早训练标签扩展拟合，移除 h−1 个未释放标签。门控只拟合 OOF 预测和标签。正式验证专家用训练行拟合，最终专家从头用合规训练加验证标签拟合，门控冻结。另用 3/5 个 OOF 块和种子 {project.cfg['gating_seeds']} 检查敏感性，固定主门架构和超参数。
+The main OOF starts after the 45% warm start of the training period and is divided into 4 prediction blocks. Before the first block, the 504h prefix validation window is divided and the OOF expert configuration is selected. The relevant labels are released before the first block. Each block expands the fit with released earlier training labels, removing h−1 unreleased labels. Gating only fits OOF predictions and labels. Formal verification experts use training lines to fit, and finally experts use compliance training and validation labels to fit from scratch, and the gates are frozen. Also use 3/5 OOF blocks and seed {project.cfg['gating_seeds']} to check sensitivity, fixing the main gate architecture and hyperparameters.
 
-Caltech 使用完整历史，JPL 及双向迁移使用共同历史；迁移损失用相同日历的 Caltech 或 JPL 同站对照。跨站只用源站拟合与选参，目标站已完成的历史构造输入。单列的 target pretest calibration 仅用目标站已释放的验证标签拟合三个正则化 logit 偏移量。生成该校准输入的专家只拟合源站初始训练，配置在源站验证结束后确定，因此该步骤属于测试发布前的回溯校准。目标测试参与事后评分。
+Caltech uses the complete history, and JPL and bidirectional migrations use the common history; transfer losses are compared with the Caltech or JPL site of the same calendar. Cross-site only uses the source site fitting and parameter selection, and the target site’s completed historical structure input. The single-column target pretest calibration fits three regularized logit offsets with only the released validation labels of the target station. The expert who generates this calibration input only fits the initial training of the source station, and the configuration is determined after the source station verification is completed, so this step is a retrospective calibration before the test is released. Targeted test participation post hoc scoring.
 
-## 固定窗结果
+## Fixed window results
 
-数值为 MAE / RMSE，胜者从此表相关的新方法、专家和对照中选择。每设定均有 3,383 个共同目标小时。CSV 另列 R²、平均预测偏差、零/正值分组、验证分数和相对改善百分比；相对改善的正值代表误差下降。
+Values are MAE/RMSE and the winner is chosen from new methods, experts and controls relevant to this table. Each setting has 3,383 common target hours. The CSV also lists R², average prediction deviation, zero/positive value grouping, validation score, and relative improvement percentage; a positive value for relative improvement represents a decrease in error.
 
-{table(['设定','跨度','季节','验证最佳专家','静态优化','规则门','完整自适应','最低 MAE','最低 RMSE'], main)}
+{table(['Setting','Horizon (h)','season','Best validation expert','Optimized static','Rule gate','Full adaptive gate','Minimum MAE','Minimum RMSE'], main)}
 
-完整门在固定窗 Caltech 的 MAE 优势集中于 1h，在 JPL 同站四个跨度均降低了三个原始专家中的最小 MAE。JPL 的静态优化和规则门在四个跨度的 RMSE 都低于完整门。在固定窗之外，完整门与静态权重的相对结果可随窗口变化，见下文。
+The MAE advantage for complete doors over fixed windows Caltech is concentrated at 1h, with the smallest MAE reduction among the three original specialists at all four horizons at the same station at JPL. Both the static optimization and regular gates of JPL have lower RMSE than the full gate at four horizons. Outside of fixed windows, the relative results of full gates and static weights can vary with the window, see below.
 
-**独立中位数对照。** 主门在本实验预定三个专家之间混合。单独训练的中位数 Hurdle 在 {median_wins} 个固定窗设定–跨度中取得比完整门更低的 MAE。Caltech 同站的恒零对照更低，且 Caltech p>0.5 组的经验中位数覆盖存在偏差。因此同时检查 MAE、RMSE、分组覆盖和正需求误差。详见 Experiment 07 补充报告。
+**Independent median comparison.** The main gate is mixed between the three experts scheduled for this experiment. The median Hurdle trained alone achieves a lower MAE than the full gate over {median_wins} fixed window settings – spans. Constant-zero controls at Caltech peers were lower, and there was a bias in empirical median coverage for the Caltech p>0.5 group. Therefore MAE, RMSE, group coverage and positive demand error are checked simultaneously. See Experiment 07 supplementary report for details.
 
 {median_diagnostics(pred)}
 
-## 门控行为与消融
+## Gating behavior and ablation
 
-下表比较全体、真实零/正需求（仅事后）及预测概率两组的权重。相邻变化是权重向量 L1 距离除以 2。末列是某个专家获得至少 95% 权重的最大小时占比。均值随具体小时、星期及跨度变化的完整分组分位数在权重汇总表。
+The table below compares the weights for the two groups of overall, true zero/positive demand (ex post only), and predicted probability. The neighbor change is the weight vector L1 distance divided by 2. The last column is the maximum proportion of hours in which an expert received at least 95% weight. The full grouped quantiles of the mean as a function of specific hours, days, and spans are in the weight summary table.
 
-{table(['设定','跨度','权重最高专家','均值','季节零值','季节正值','Hurdle 低 p','Hurdle 高 p','相邻变化','≥95%占比'], wt)}
+{table(['Setting','Horizon (h)','Highest-weight expert','mean','Seasonal zero','Seasonal positive-count error','Hurdle low p','Hurdle high p','adjacent changes','≥95% proportion'], wt)}
 
-{table(['设定','真实组','自适应改善 MAE 跨度','自适应改善 RMSE 跨度'], subgroup_rows)}
+{table(['Setting','Observed group','Horizons with lower adaptive MAE','Horizons with lower adaptive RMSE'], subgroup_rows)}
 
-消融用各变体自己的验证 MAE 选参。去除一个专家时，相关预测与 Hurdle 概率也从门输入移除。移除显式历史或日历特征后，专家仍由原始 34 特征产生，因此这些消融针对门控输入。
+Ablation uses each variant's own validation MAE options. When an expert is removed, the associated predictions and Hurdle probabilities are also removed from the gate input. After removing explicit history or calendar features, experts are still generated from the original 34 features, so these ablations target gated inputs.
 
-{table(['变体','Caltech MAE 胜过完整门','Caltech RMSE','JPL MAE','JPL RMSE'], abl)}
+{table(['Variants','Caltech: lower MAE than full gate','Caltech RMSE','JPL MAE','JPL RMSE'], abl)}
 
-Caltech 完整历史设定中，去掉显式日历的门在四个跨度均有更低的 MAE 与 RMSE；JPL 的对应改善仅见于部分跨度。移除 Hurdle 使 JPL 四个跨度的 MAE 和 RMSE 均升高。该结果支持专家互补性与门控特征的作用随站点变化。
+In the Caltech full history setting, gates that remove the explicit calendar have lower MAE and RMSE in all four horizons; the corresponding improvement in JPL is only seen in some spans. Removing Hurdle increases the MAE and RMSE of the four horizons of JPL. This result supports the role of expert complementarity and gating characteristics as a function of site.
 
-各专家互补性可由事后逐行选择的理论参照观察。该参照使用已经揭晓的真实值，不能用于部署或选参。末三列统计该专家在同行独自取得最小绝对误差的小时比例，平局不计入。
+The complementarity of each expert can be observed by the theoretical reference of line-by-line selection after the fact. This reference uses real values that have been revealed and cannot be used for deployment or parameter selection. The last three columns count the proportion of hours the expert achieved the smallest absolute error among his peers alone, and ties are not included.
 
-{table(['站点','跨度','事后最佳单专家 MAE','完整门 MAE','逐行专家最小 MAE','季节独赢','Hurdle 独赢','残差独赢'], complement)}
+{table(['site','Horizon (h)','Post hoc best single expert MAE','Full gate MAE','Row-by-row expert minimum MAE','Seasonal Naive sole wins','Hurdle sole wins','Residual sole wins'], complement)}
 
-## 稳健性与误差集中
+## Robustness and error concentration
 
-{table(['站点','滚动窗口','完整门胜过季节 MAE','完整门胜过季节 RMSE','完整门胜过静态 MAE'], rolling_summary)}
+{table(['site','rolling window','Full gate beats Seasonal Naive: MAE','Full gate beats Seasonal Naive: RMSE','Full gate beats static: MAE'], rolling_summary)}
 
-下表统计 95% 区间完全低于零的跨度数。每组 {project.cfg['bootstrap']['replicates']} 次成对移动区块重采样，主块长 168h，24h 为敏感性分析。区间描述当前固定窗时间依赖下的差值，无跨时期保证及多重比较校正。
+The following table counts the number of spans in which the 95% interval is completely below zero. Each group of {project.cfg['bootstrap']['replicates']} paired moving blocks is resampled, the main block length is 168h, and 24h is used for sensitivity analysis. The interval describes the difference under the time dependence of the current fixed window, without inter-period guarantee and multiple comparison correction.
 
-{table(['设定','基准','168h MAE','168h RMSE','24h MAE','24h RMSE'], interval_summary)}
+{table(['Setting','benchmark','168h MAE','168h RMSE','24h MAE','24h RMSE'], interval_summary)}
 
-固定窗各设定–跨度测试 MAE 在种子间的最大极差为 **{ranges['seed'].max():.6f}**，3/4/5 个 OOF 块的最大极差为 **{ranges['oof_blocks'].max():.6f}**。OOF 至最终测试输入的最大绝对标准化均值差（用 OOF 标准差）为 {', '.join(f'{title(site)} {v:.2f}' for site, v in by_site.items())}。该诊断结合了时期/站点负载变化、OOF 拟合样本规模变化和选中专家配置变化，不能归因于单一因素。
+Each setting of the fixed window – the maximum range of the span test MAE between seeds is **{ranges['seed'].max():.6f}**, and the maximum range of 3/4/5 OOF blocks is**{ranges['oof_blocks'].max():.6f}**. The maximum absolute normalized mean difference (using OOF standard deviation) from OOF to the final test input is {', '.join(f'{title(site)} {v:.2f}' for site, v in by_site.items())}. This diagnostic combines period/site load changes, OOF fit sample size changes, and selected expert configuration changes and cannot be attributed to a single factor.
 
 {cap_note}
 
-按相邻 168h 划分预测增益，末列表示移除改善最大的周后，全窗 MAE 优势是否消失。测试最后一个不足全周的区块按实际小时计。
+The prediction gain is divided by adjacent 168h, and the last column indicates whether the full-window MAE advantage disappears after removing the week with the largest improvement. The last block of the test that is less than a full week is measured in actual hours.
 
-{table(['设定','跨度','全窗 ΔMAE','改善周','周数','去掉最好周后反转'], turns)}
+{table(['Setting','Horizon (h)','Full-window ΔMAE','Weeks with lower error','Number of weeks','Reversal after removing best week'], turns)}
 
-## 跨站差值
+## Cross-site difference
 
-正差表示误差高于匹配的目标站同站门控。同一源站配对共享冻结的专家与门，校准分支仅增加验证窗估计的偏移。
+A positive difference indicates that the error is higher than the matching target station same-site gating. Same origin pairings share frozen expert AND gates, and the calibration branch only adds offset to the validation window estimate.
 
-{table(['方向','跨度','模式','MAE','RMSE','ΔMAE','ΔRMSE'], gaps)}
+{table(['direction','Horizon (h)','model','MAE','RMSE','ΔMAE','ΔRMSE'], gaps)}
 
-## 适用边界与后续研究
+## Applicable boundaries and follow-up research
 
-本研究贡献是把原先的三个预测策略置于严格时间 OOF、可追溯标签释放、跨站迁移和配对误差比较下，识别在哪些条件下简单规则、静态权重与实例门控产生可量化的差异。对同一官方验证窗的分层专家和门选择可能在验证排名上偏乐观，解释以冻结模型的测试结果为据。所有时间沿用 source clock，时区和运营覆盖未知。零值表示未记录到会话，预测假设完成小时的计数及时可用。中位数诊断只能分配训练见过的正计数支持。不同滚动窗口训练期重叠，证据仍局限于两站和观察期。
+The contribution of this study is to compare the original three prediction strategies with strict time OOF, traceable tag release, cross-site transfer and pairing error, and identify the conditions under which simple rules, static weights and instance gating produce quantifiable differences. Stratified expert and gate selection for the same official validation window may be optimistic in the verification ranking, and the explanation is based on the test results of the frozen model. All times follow the source clock, time zone and operational coverage are unknown. A value of zero means that no session was recorded, and the forecast assumes that the completion hour count is available in a timely manner. Median diagnostics can only assign positive count supports seen by training. The training periods of different rolling windows overlapped, and the evidence was still limited to two stations and the observation period.
 
-Experiment 09 可评估分位数回归与 quantile gradient boosting，以 pinball loss 评价分位数，并用分离的时间校准窗检验 conformal 覆盖率及区间宽度。建议按跨度、站点和零/正值分别报告，在跨站漂移下单独检验覆盖。可把校准后的不确定性用作后续门控变量。
+Experiment 09 can evaluate quantile regression and quantile gradient boosting, use pinball loss to evaluate quantiles, and use separate time calibration windows to test conformal coverage and interval width. It is recommended to report separately by horizon, site and zero/positive values, and to examine coverage separately under cross-site drift. The calibrated uncertainty can be used as a subsequent gating variable.
 
-复现环境为 {', '.join(f'{key} {v}' for key, v in versions.items())}。官方核对入口为 `experiments/08_adaptive_hybrid/verify_experiment.py`。完整干净重跑为 `evaluate_models.py --verify`，评分专用测试标签会被扰动，已完成历史观测仍随发布时点可用。
+The reproduction environment is {', '.join(f'{key} {v}' for key, v in versions.items())}. The official verification entrance is `experiments/08_adaptive_hybrid/verify_experiment.py`. The complete clean rerun is `evaluate_models.py --verify`, the special test tag for scoring will be disturbed, and the completed historical observations will still be available at the time of release.
 """
 
 

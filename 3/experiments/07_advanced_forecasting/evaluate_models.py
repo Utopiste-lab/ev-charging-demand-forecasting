@@ -230,7 +230,7 @@ def audit_and_train(cfg, view, overlap, partial, keys, baseline, cross_cfg, ref_
                 latest = ledger_s.loc[payload.final_refit.y.index, "target_end"].max()
                 for name, result in zip(MODELS, (hurdle, residual)):
                     best, trials, extra, _ = result
-                    all_trials.extend({**meta, "model": name, **r, "parameters": json.dumps(r["parameters"], sort_keys=True),
+                    all_trials.extend({**meta, "model": name,**r, "parameters": json.dumps(r["parameters"], sort_keys=True),
                                        "selected": r is best} for r in trials)
                     all_fit.append({
                         **meta, "model": name, "selection_site": src, "fit_site": src,

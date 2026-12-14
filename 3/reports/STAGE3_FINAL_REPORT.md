@@ -1,38 +1,38 @@
 # Stage 3 Final Research Report
 
-## 1. 执行摘要
+## 1. Executive summary
 
-本阶段冻结两站四跨度的小时归档会话开始数预测。模型的总体绝对误差、正值识别和区间覆盖可以给出不同排序。Caltech 恒零基准的低 MAE 与正值召回为零同时成立。JPL 的自适应门控有固定窗 MAE 收益，简单混合在 RMSE 或其他时期也有优势。概率预测显示区间的总体覆盖与正值小时覆盖差异，测试覆盖需按站点、时期和需求组说明。
+This stage freezes the prediction of the number of hourly archived session starts for two sites and four horizons. Different rankings can be given for the model's overall absolute error, positive value identification, and interval coverage. The low MAE of the Caltech constant-zero benchmark holds simultaneously with zero positive value recall. JPL's adaptive gating has fixed-window MAE gains, and simple mixing also has advantages in RMSE or other periods. The probabilistic forecast shows the difference between the overall coverage of the interval and the positive hourly coverage. Test coverage needs to be explained by site, period and demand group.
 
-## 2. 背景与动机
+## 2. Background and motivation
 
-EV 充电站有日历规律、短时观测依赖和大量零计数。对多个预测跨度和站点分别评分，能检验这些规律是地点特定还是可迁移。单一误差平均值无法表达对少见正计数的处理，也无法描述预测不确定性。
+EV charging stations have calendar regularity, short-term observation dependence, and large zero counts. Scoring multiple forecast horizons and sites separately enables testing whether these patterns are site-specific or transferable. A single error mean cannot express the handling of rare positive counts, nor can it describe forecast uncertainty.
 
-## 3. 研究目标
+## 3. Research objectives
 
-RQ1 比较直接预测的四个跨度。RQ2 比较简单基准和模型复杂度。RQ3 量化零值与正值的误差。RQ4 在同一目标时点比较双向迁移与匹配同站控制。RQ5 检验自适应组合与简化方案。RQ6 检验分位数和校准区间覆盖、宽度及其稳健性。
+RQ1 compares four horizons of direct predictions. RQ2 compares simple benchmarks and model complexity. RQ3 quantifies the error between zero and positive values. RQ4 compares bidirectional transfer and matched same-site control at the same target point in time. RQ5 examines adaptive combination and simplification schemes. RQ6 examines quantile and calibration interval coverage, width, and their robustness.
 
-## 4. 数据与处理
+## 4. Data and Processing
 
-Stage 3 读取已对账的 `hourly_counts_v1.csv`。Caltech 22,728 小时，JPL 18,875 小时。一条档案源会话由文件名开始时间计入一个小时。保留零值、峰值及首尾边界标记，按原数据合约核对 SHA-256 与站点范围。正式模型排除可能不完整的边界目标和历史。此次收官只枚举原始归档元数据，未开启归档内容。
+Stage 3 reads the reconciled `hourly_counts_v1.csv`. Caltech 22,728 hours, JPL 18,875 hours. Each archived source record contributes one start to the hour containing its filename timestamp. Keep zero values, peak values, and first and last boundary markers, and check SHA-256 and site range according to the original data contract. Formal models exclude boundary targets and histories that may be incomplete. This ending only enumerates the original archive metadata and does not open the archive content.
 
-## 5. 问题定义
+## 5. Problem definition
 
-第 t 个历法小时的目标 y(t) 是归档开始数。以最近已完成的小时 o 为原点，直接预测 y(o+h)，h∈{1,3,6,24}。发布时钟为 o+1h，允许使用届时已完成的历史。统计量的单位是记录的 starts/hour。
+The target y(t) for the tth calendar hour is the archive start number. Taking the most recently completed hour o as the origin, directly predict y(o+h), h∈{1,3,6,24}. The release clock is o+1h, allowing the history completed by that time to be used. The unit of statistics is logged starts/hour.
 
-## 6. 特征与可用性
+## 6. Features and availability
 
-34 列输入为目标时点的 30 个日历指标，以及原点处的 4 个历史需求特征 y(o)、y(o−23)、y(o−167) 与截至 o 的过去 24 小时平均。Seasonal Naive 使用 y(o+h−24)，对全部跨度都在发布时可用。从独立目标和已完成观测索引构造，保留标签发布时间与预测发布时间。
+The 34 column inputs are 30 calendar indicators for the target time point, and 4 historical demand characteristics y(o), y(o−23), y(o−167) at the origin and the past 24-hour average as of o. Seasonal Naive uses y(o+h−24), available at release time for all spans. Constructed from independent target and completed observation indexes, retaining label release time and predicted release time.
 
-## 7. 实验日历与协议
+## 7. Experimental Calendar and Protocol
 
-所有固定窗比较对齐源时钟 2020-07-15 00:00:00 至 2020-12-02 22:00:00，各有 3,383 个测试目标。校验时钟依据记录时间，标签在目标小时结束时释放。已统一的点模型用训练选参候选、验证 MAE 选择和可释放训练加验证最终拟合。Experiment 09 单独保留校准期，P50 与点 GB 共享更早的拟合窗口。跨站 matched 组使用重叠历史；Caltech full 保留完整历史。所有团队的原始比较保持原样。
+All fixed window comparisons are aligned to source clocks 2020-07-15 00:00:00 to 2020-12-02 22:00:00, with 3,383 test targets each. The check clock is based on the recorded time and the tag is released at the end of the target hour. The unified point model is finally fit using training parameter candidates, validating MAE selection, and releasable training plus validation. Experiment 09 leaves the calibration period alone, and P50 shares an earlier fitting window with point GB. Cross-site matched groups use overlapping history; Caltech full retains the full history. The original comparisons for all teams remain intact.
 
-## 8. Experiments 01–03 传统基准
+## 8. Experiments 01–03 Traditional Benchmark
 
-研究问题是可复现的一小时性能和训练集公平性。现行分数使用统一最终重拟合，原先 train-only Ridge 与不同长度历史协议保留在历史审查。MAE 优胜和 RMSE 优胜分别报告。早期历史包的 3,384 样本口径仅用于回归检查，正式窗口排除末端小时。
+The research questions are reproducible one-hour performance and training set fairness. The current scores were refitted using a unified final refit, and the original train-only Ridge protocol with different length histories was retained under historical review. MAE wins and RMSE wins are reported separately. The 3,384 sample size of the early history package is used only for regression checks, with the formal window excluding end hours.
 
-| 方法 | 版本 | MAE | RMSE | R² |
+| Method | Version | MAE | RMSE | R² |
 |---|---|---|---|---|
 | Seasonal Naive | raw | 0.278155 | 0.712417 | -0.761252 |
 | Ridge Regression | raw | 0.543987 | 0.814958 | -1.304751 |
@@ -41,64 +41,64 @@ Stage 3 读取已对账的 `hourly_counts_v1.csv`。Caltech 22,728 小时，JPL 
 | Gradient Boosting | raw | 0.294247 | 0.568010 | -0.119604 |
 | Gradient Boosting | nonnegative | 0.293063 | 0.567935 | -0.119308 |
 
-## 9. Experiment 04 多跨度
+## 9. Experiment 04 Multi-Horizon Forecasting
 
-复用 34 列、MAE 选参和最终重拟合协议，模型按跨度分别训练。记录误差随跨度的变化，并用同键避免目标样本构成成为解释。下表是原实验候选的最低分，恒零和晚期模型在第 14 节。
+The 34 columns, MAE parameters, and final refitting protocol are reused, and the models are trained separately by horizon. Record the error as a function of span and use the same key to avoid the target sample composition becoming an explanation. The table below shows the minimum scores for the original experimental candidates, constant zero and late models in Section 14.
 
-| 跨度 | 最低 MAE 模型 | MAE | 最低 RMSE 模型 | RMSE |
+| Horizon (h) | lowest MAE model | MAE | lowest RMSE model | RMSE |
 |---|---|---|---|---|
 | 1 | Seasonal Naive (raw) | 0.278155 | Gradient Boosting (nonnegative) | 0.567935 |
 | 3 | Seasonal Naive (raw) | 0.278155 | Seasonal Naive (raw) | 0.712417 |
 | 6 | Seasonal Naive (raw) | 0.278155 | Seasonal Naive (raw) | 0.712417 |
 | 24 | Seasonal Naive (raw) | 0.278155 | Seasonal Naive (raw) | 0.712417 |
 
-## 10. Experiments 05–06 双向迁移
+## 10. Experiments 05–06 Bidirectional transfer
 
-Experiment 05 独立核查共同源时钟、释放约束和站点隔离。Experiment 06 将源站训练的 Ridge、Random Forest 和 Gradient Boosting 沿用到另一站，目标站滚动已完成历史可作输入，匹配同站使用同历法，以隔离目标分布与比较时窗。下表对原始未截断学习模型及四个跨度分别算差值范围，正差表示跨站较差。两站均值、零比例与设备归档差异提供转移困难的线索，档案无法确定成因。
+Experiment 05 Independently verifies common source clocks, release constraints, and site isolation. Experiment 06 applies the Ridge, Random Forest and Gradient Boosting trained on the source station to another station. The rolling completion history of the target station can be used as input. The same calendar method is used to match the same station to isolate the target distribution and comparison time window. The following table calculates the difference ranges for the original untruncated learning model and the four horizons. A positive difference indicates poor performance across sites. Differences in means, zero ratios and equipment archives between the two sites provide clues to transfer difficulties, the archives being unable to determine the cause.
 
-| 方向 | 比较数 | MAE 差范围 | RMSE 差范围 | 跨站偏差范围 | MAE 恶化数 | RMSE 恶化数 |
+| Direction | Number of comparisons | MAE difference range | RMSE difference range | Cross-site deviation range | Cases with higher MAE | Cases with higher RMSE |
 |---|---|---|---|---|---|---|
 | Caltech → JPL | 12 | -0.1885–+0.3276 | -0.2137–+0.4047 | +0.0716–+0.3395 | 8 | 8 |
 | JPL → Caltech | 12 | +0.0490–+0.7306 | +0.0293–+2.1019 | -0.0054–+1.2010 | 12 | 12 |
 
-## 11. Experiment 07 两类混合专家
+## 11. Experiment 07 Two types of mixed experts
 
-Hurdle 通过发生概率乘条件正值数量预测期望，季节残差法用机器学习估计带符号的同季节差。下表统计最终截断模型比 Seasonal Naive 误差更低的跨度数。正值组的收益可能被零值组损失抵消。类别概率和正值数量分别评分，发生分类的 0.5 阈值与第 14 节的点预测正值规则独立。
+Hurdle predicts expectations by multiplying the probability of occurrence by the number of conditional positive values, and the seasonal residual method estimates signed seasonal differences using machine learning. The table below counts the number of spans at which the final truncated model has a lower error than Seasonal Naive. Gains in the positive value group may be offset by losses in the zero value group. Class probability and number of positives are scored separately, and the 0.5 threshold for occurrence of classification is independent of the point prediction positivity rule of Section 14.
 
-| 站点 | 模型 | 整体 MAE | 整体 RMSE | 零值 MAE | 正值 MAE |
+| Site | Model | Overall MAE | Overall RMSE | Zero MAE | Positive-count MAE |
 |---|---|---|---|---|---|
 | Caltech full | Hurdle | 0/4 | 2/4 | 0/4 | 4/4 |
 | Caltech full | Seasonal Residual | 0/4 | 1/4 | 0/4 | 4/4 |
 | JPL matched | Hurdle | 3/4 | 4/4 | 3/4 | 4/4 |
 | JPL matched | Seasonal Residual | 1/4 | 4/4 | 0/4 | 4/4 |
 
-## 12. Experiment 08 自适应组合
+## 12. Experiment 08 Adaptive Combination
 
-归档预测先用扩展式时间 OOF 得到门控训练输入，再由正式验证选择静态权重、概率阈值或线性/小型 tanh softmax 门。最终拟合覆盖已释放训练与验证标签，冻结门权重函数。固定窗源站迁移与目标站测试前校准单列。下表较低误差计数的比较方法不使用目标测试调参。
+Archival prediction uses extended temporal OOF to obtain gated training inputs, followed by formal validation to select static weights, probabilistic thresholds, or linear/small tanh softmax gates. The final fit covers the released training and validation labels and freezes the gate weight function. Fixed window single column calibration before source station transfer and target station testing. The lower error count comparison method in the table below does not use target test tuning.
 
-| 站点 | 指标 | 完整门胜优化静态 | 完整门胜规则 | 完整门胜中位数 |
+| Site | Metrics | Complete Gatewin Optimized Static | Complete Gatewin Rules | Complete Gatewin Median |
 |---|---|---|---|---|
 | Caltech full | MAE | 4/4 | 3/4 | 0/4 |
 | Caltech full | RMSE | 2/4 | 4/4 | 0/4 |
 | JPL matched | MAE | 4/4 | 3/4 | 1/4 |
 | JPL matched | RMSE | 0/4 | 0/4 | 4/4 |
 
-## 13. Experiment 09 概率预测
+## 13. Experiment 09 Probabilistic Forecasting
 
-对 P10、P50、P90 按 pinball 独立选参、非负重排，使用末 28 天的独立校准集和有限样本顺序秩拟合 CQR。滚动测试用末 14 天校准，保留更早验证供选参。P50 在主固定窗八个设置中有 7 个 MAE 低于同拟合期点 GB、有 0 个低于恒零。主同站测试行的 100.00% 输出 P50=0。低 MAE 与恒零对照间的关系可直接核对。P50、点 GB、零值和季节基准逐键对齐。
+For P10, P50, and P90, independent parameter selection and non-negative rearrangement were performed by pinball, and CQR was fitted using the independent calibration set of the last 28 days and limited sample sequential rank. Rolling testing uses the last 14 days for calibration, leaving earlier validation optional. Among the eight settings of P50 in the main fixed window, 7 MAEs are lower than the homogeneous period point GB and 0 are lower than constant zero. 100.00% output P50=0 for primary station test line. The relationship between low MAE and constant zero control can be checked directly. P50, point GB, zero value, and seasonal benchmarks are aligned key by key.
 
-| 站点 | 原始总体覆盖 | CQR 总体覆盖 | CQR 宽度 | 零值 CQR 覆盖 | 正值 CQR 覆盖 |
+| site | raw overall coverage | CQR overall coverage | CQR width | zero value CQR coverage | positive value CQR coverage |
 |---|---|---|---|---|---|
 | Caltech full | 93.76%–95.48% | 93.76%–95.48% | 0.9368–1.3450 | 100.00%–100.00% | 52.58%–65.62% |
 | JPL matched | 92.99%–96.25% | 92.99%–96.25% | 1.8976–3.6466 | 100.00%–100.00% | 76.81%–87.57% |
 
-[官方测试区间](../results/figures/probabilistic_forecasting/02_prediction_intervals.png) · [分组覆盖与宽度](../results/figures/probabilistic_forecasting/07_demand_regime_intervals.png) · [源校准跨站区间](../results/figures/probabilistic_forecasting/10_cross_site_coverage.png)
+[Official test interval](../results/figures/probabilistic_forecasting/02_prediction_intervals.png) · [Group coverage and width](../results/figures/probabilistic_forecasting/07_demand_regime_intervals.png) · [Source calibration cross-site interval](../results/figures/probabilistic_forecasting/10_cross_site_coverage.png)
 
-## 14. 最终同键模型比较
+## 14. Final comparison on matched test keys
 
-固定窗每站的回顾性最低分如下，含恒零、已出版的模型变体和 Experiment 09 点预测。截止同键比较并未改变各实验拟合窗口。并列及对应协议见 CSV 原精度。最低训练模型一列仅排除两项免拟合基准。
+The retrospective minimum scores per station for the fixed window are as follows, with constant zero, published model variants, and Experiment 09 point predictions. Cutting off isokey comparisons did not change the fitting window for each experiment. See CSV original precision for parallel and corresponding protocols. The minimum training model column excludes only two fitting-free benchmarks.
 
-| 站点 | 跨度 | 最低 MAE | MAE | 最低 RMSE | RMSE | 最低 MAE 训练模型 | 训练模型 MAE |
+| Site | Span | Minimum MAE | MAE | Minimum RMSE | RMSE | Minimum MAE Train Model | Train Model MAE |
 |---|---|---|---|---|---|---|---|
 | Caltech full | 1 | Constant Zero (raw) | 0.177949 | Static optimized (published) | 0.552388 | P50 | 0.177949 |
 | Caltech full | 3 | Constant Zero (raw) | 0.177949 | Constant Zero (raw) | 0.565539 | P50 | 0.177949 |
@@ -109,22 +109,22 @@ Hurdle 通过发生概率乘条件正值数量预测期望，季节残差法用�
 | JPL matched | 6 | Adaptive without calendar (published) | 0.552628 | Adaptive without calendar (published) | 1.026465 | Adaptive without calendar | 0.552628 |
 | JPL matched | 24 | Hurdle median (published) | 0.533550 | Rule gate (published) | 1.118536 | Hurdle median | 0.533550 |
 
-恒零和 Seasonal Naive 的比较在所有跨度与迁移目标上均按测试键保存。两站 1h 示例给出正值识别与计数误差之间的区别。
+Comparisons of Constant Zero and Seasonal Naive are saved with the test key on all spans and transfer targets. Two station 1h example gives the difference between positive value recognition and counting errors.
 
-| 站点 | n | 零值比例 | 恒零 MAE | 季节 MAE | 恒零 RMSE | 季节 RMSE | 恒零正值 MAE | 季节正值 MAE | 恒零正值召回 |
+| site | n | zero scale | constant zero MAE | seasonal MAE | constant zero RMSE | seasonal RMSE | constant zero positive MAE | seasonal positive MAE | constant zero positive recall |
 |---|---|---|---|---|---|---|---|---|---|
 | Caltech full | 3383 | 86.85% | 0.177949 | 0.278155 | 0.565539 | 0.712417 | 1.352809 | 1.139326 | 0.00% |
 | JPL matched | 3383 | 69.79% | 0.745492 | 0.665386 | 1.664428 | 1.388586 | 2.467710 | 1.582192 | 0.00% |
 
-恒零每小时输出零，均值偏差等于负的平均归档需求。它在有正值标签时召回为 0。点预测发生诊断使用严格大于 0 的统一阈值，未进行测试阈值优化。恒零无预测正类时精度采用 0 的记录惯例，同时标明未定义。低总体 MAE 无法支持把恒零视为能识别活动的运营预测。
+Constant Zero outputs zero every hour, and the mean deviation is equal to the negative average archiving demand. It has a recall of 0 when there is a positive label. Point prediction occurrence diagnostics use a uniform threshold strictly greater than 0, with no test threshold optimization. When there is no predicted positive class at constant zero, the accuracy adopts the recording convention of 0 and is marked as undefined. A low overall MAE does not support operating forecasts that treat constant zero as identifying activity.
 
-[零值和正值基准图](../results/figures/stage3_final/constant_zero_demand_regimes.png) · [完整模型比较 CSV](../results/metrics/stage3_final/consolidated_point_comparison.csv)
+[Zero and positive value benchmark plot](../results/figures/stage3_final/constant_zero_demand_regimes.png) · [Full model comparison CSV](../results/metrics/stage3_final/consolidated_point_comparison.csv)
 
-## 15. 消融与时间稳健性
+## 15. Ablation and temporal robustness
 
-Experiment 08 的门控输入消融在 Caltech 观察到去日历的改进，JPL 去掉 Hurdle 则削弱表现。三段预设滚动窗确认结果随时期变化。下表点模型列按每站四个跨度计相对 Seasonal Naive 的 MAE 获胜数，CQR 列给出同窗四跨度的覆盖范围。两类分析训练时窗有重叠，区块重采样的 24h 及 168h 区间仅反映所观察时段。
+The gated input ablation of Experiment 08 observed improvements in calendar removal at Caltech, and removal of Hurdle in JPL impaired performance. The three-section preset rolling window confirms that the results change over time. The point model column in the table below calculates MAE wins relative to Seasonal Naive based on four horizons per station, and the CQR column gives the coverage of the classmate's four horizons. The training time windows of the two types of analysis overlap, and the 24h and 168h intervals of block resampling only reflect the observed period.
 
-| 窗口 | 站点 | Hurdle | 季节残差 | 完整门 | CQR 总体覆盖范围 |
+| Window | Site | Hurdle | Seasonal Residuals | Full Gate | CQR Overall Coverage |
 |---|---|---|---|---|---|
 | R1 | Caltech full | 4/4 | 3/4 | 4/4 | 90.28%–93.25% |
 | R1 | JPL matched | 4/4 | 4/4 | 4/4 | 89.09%–90.48% |
@@ -133,52 +133,52 @@ Experiment 08 的门控输入消融在 Caltech 观察到去日历的改进，JPL
 | R3 | Caltech full | 0/4 | 0/4 | 0/4 | 98.12%–99.70% |
 | R3 | JPL matched | 0/4 | 0/4 | 0/4 | 97.62%–99.70% |
 
-## 16. 研究问题总结
+## 16. Summary of research questions
 
-- **RQ1** 四个跨度的最优模型和误差排序会变化，跨度大小不能单独决定误差。相同测试键保留了跨跨度可比性。
-- **RQ2** 均值类、分位数类、门控与季节基准各自优化不同目标。复杂模型的优势集中在特定站点、跨度或损失。
-- **RQ3** 归档零非常常见，压低总体 MAE 的方法可能牺牲活动识别。应同时看正值误差、召回、预测偏差和分组区间。
-- **RQ4** 源站和目标站分布不同，跨站偏差与损失方向不一致。使用目标历史能检验有限的参数迁移，时区未知限制对日历可迁移性的解释。
-- **RQ5** 动态权重能利用某些需求分组中的专家互补，但简单权重常取得更好的 RMSE，且第三个窗口无 MAE 优势。中位数诊断进一步表明组件目标影响排序。
-- **RQ6** 分位数给出了逐小时区间，CQR 把校准分数映射到明确的调整量。离散零值、时间依赖和迁移使经验覆盖随窗口与分组变化。宽度、区间分数和正值覆盖应联合判断。
+- **RQ1** The optimal model and error ranking of the four horizons will change, and the span size cannot determine the error alone. Identical test keys preserve comparability across spans.
+- **RQ2** Mean class, quantile class, gate and seasonal benchmark each optimize different goals. The advantages of complex models focus on specific sites, spans, or losses.
+- **RQ3** Archive zeros are very common and methods that drive down the overall MAE may sacrifice activity recognition. Positive error, recall, prediction bias, and grouping intervals should be looked at together.
+- **RQ4** The source site and target site are distributed differently, and the cross-site deviation is inconsistent with the direction of loss. Using target history enables testing of limited parameter transfer, and unknown time zones limit the interpretation of calendar portability.
+- **RQ5** Dynamic weights can take advantage of expert complementarity in certain demand groups, but simple weights often achieve better RMSE, and there is no MAE advantage in the third window. Median diagnostics further indicate that component targets influence ranking.
+- **RQ6** Quantiles give hourly intervals, and CQR maps calibration scores to unambiguous adjustments. Discrete zeros, time dependence, and transfer enable empirical coverage to vary across windows and groupings. Width, interval fraction, and positive value coverage should be judged jointly.
 
-## 17. 实际研究贡献
+## 17. Research contributions
 
-1. 以可核查的归档目标与发布时点构造两站、四跨度的直接滚动预测流程。
-2. 通过共同目标键、匹配对照和同源拟合隔离，系统比较模型和跨站迁移。
-3. 将恒零、需求分组、Hurdle、季节修正和时间 OOF 组合置于可复查的实验框架，展示收益与失败时期。
-4. 以时间隔离的 CQR、同拟合期点模型、区块区间及分组覆盖记录预测不确定性。
+1. Construct a two-stop, four-span direct rolling forecast process with verifiable archiving targets and forecast issue times.
+2. Systematic comparison of models and cross-site transfer through common target keys, matched controls, and homologous fit isolation.
+3. Put constant zero, demand grouping, Hurdle, seasonal correction and temporal OOF combinations into a re-examineable experimental framework, demonstrating periods of gain and failure.
+4. Record forecast uncertainty with time-isolated CQR, homogeneous period point models, block intervals, and group coverage.
 
-## 18. 局限与审查
+## 18. Limitations and validation
 
-| 主题 | 证据 | 影响 | 后续核验 |
+| Topic | Evidence | Impact | Follow-up Verification |
 |---|---|---|---|
-| 档案覆盖和零值 | 仅确认归档网格与文件名会话能够逐小时对账 | 无法区分未运营、未归档和真实低需求 | 获取运营和归档覆盖日志 |
-| 源时钟 | 文件名无时区，历史最小抽查发现遥测延迟与时间差 | 跨站日历标签只在源时钟下可比较 | 用可信 connectionTime 和设备日志对账 |
-| 站点与时期 | 两个归档站点，官方测试窗口相同，滚动训练窗重叠 | 无法外推到所有充电站或把滚动分数视为独立样本 | 第三站和更晚窗口冻结外部评估 |
-| 发生诊断 | 整体 MAE 受大量真实零值影响 | 恒零的低 MAE 与正值召回为零可以同时成立 | 预先冻结正值损失与实际告警阈值 |
-| 窗口和门控 | 滚动窗口排名变化，OOF 至正式测试输入有均值位移 | 门控收益和专家权重可能对时期与特征敏感 | 按更多预设窗口测量漂移并作外部复验 |
-| 预测区间 | 点质量零值、离散计数、相关小时及分布变化 | 校准集内覆盖不能保证测试名义覆盖，整体值可掩盖分组失败 | 单独监控零/正值和跨站覆盖 |
-| 建模目标和延迟 | 标签是归档开始次数，使用完成小时即时可得假设 | 结果无法直接解释为能量、占用量或上线延迟下的表现 | 取得业务目标和实际数据到达时间 |
-| 同键排名与不同拟合窗 | Experiment 09 保留了单独校准标签，统一点模型使用原协议 | 最终排名用于描述冻结预测，在协议间不能单独归因于模型架构 | 在同一拟合窗与完整共同测试集下另行设计控制比较 |
+| Archive coverage and zero values | Only confirm that archive grid and filename sessions can be reconciled hour by hour | Cannot distinguish between non-operational, non-archived and true low demand | Get operational and archive coverage logs |
+| Source clock | The file name has no time zone, and the minimum historical spot check found telemetry delays and time differences | Cross-site calendar tags are only comparable under the source clock | Reconcile with trusted connectionTime and device logs |
+| Sites and Periods | Two archived sites, same official test window, overlapping rolling training windows | Unable to extrapolate to all charging stations or treat rolling scores as independent samples | Third station and later windows frozen external evaluation |
+| Occurrence diagnosis | The overall MAE is affected by a large number of true zero values | A low MAE of constant zero and a positive value recall of zero can be established at the same time | Pre-freeze the positive value loss and the actual alarm threshold |
+| Window and gating | Rolling window ranking changes, mean shift from OOF to formal test input | Gating returns and expert weights may be sensitive to periods and features | Measure drift according to more preset windows and perform external revalidation |
+| Prediction intervals | Point mass zeros, discrete counts, correlation hours, and distribution changes | In-calibration set coverage does not guarantee test nominal coverage, and overall values can mask grouping failures | Separate monitoring of zero/positive values and cross-site coverage |
+| Modeling Goals and Latencies | Tags are archive start times, use completion hours to obtain immediate assumptions | Results cannot be directly interpreted as performance under energy, occupancy, or rollout delays | Obtain business goals and actual data arrival times |
+| Same key ranking and different fitting windows | Experiment 09 retains separate calibration labels, and the unified point model uses the original protocol | The final ranking is used to describe frozen predictions and cannot be attributed to the model architecture alone among protocols | Another design of control comparison under the same fitting window and the complete common test set |
 
-| 实验 | 核验方式 | 状态 | 范围 |
+| Experiment | Verification Method | Status | Scope |
 |---|---|---|---|
-| 01 | 归档基线与统一一小时逐行对照 | passed | 数据来源与小时表 SHA-256，基线及正式一小时共享的预测和指标一致 |
-| 01–08 | 归档点指标统一回读 | passed | 逐键复算 1,052 行官方验证和测试分数，旧档案保持不写 |
-| 02 | 特征/时间独立复跑 | passed | 未来与标签扰动、历史列、可用性和历史 Ridge 复现 |
-| 03 | 数值容差训练复跑 | passed | 原严格比对见浮点尾数差。6 张表通过，最大绝对差 2.49e-14，5/5 图字节相同 |
-| 04 | 数值容差训练复跑 | passed | 原严格比对见浮点尾数差。8 张表通过，最大绝对差 3.02e-14，10/10 图字节相同 |
-| 05 | 共同窗口与迁移审计原样复跑 | passed | 全部 CSV、四张图和实验设计报告的字节哈希相同 |
-| 06 | 数值容差训练复跑 | passed | 原严格比对见浮点尾数差。12 张表通过，最大绝对差 4.55e-13，11/11 图字节相同 |
-| 07 | 保存预测独立核验 | passed | 270,420 行，复算点值、发生、量级、拟合和时间键 |
-| 07 补充 / 08 | 保存预测独立核验 | passed | 183,414 行、权重、滚动分数、配对重采样和训练哈希 |
-| 09 | 独立回读和干净过程重跑 | passed | 完全重放 11 个结果文件，扰动仅用于评分的标签，验证正负 CQR 调整的合成边界 |
+| 01 | Archived baseline and unified hourly line-by-line comparison | passed | Data source is consistent with hourly table SHA-256, baseline and official hourly shared forecasts and metrics |
+| 01–08 | Unified readback of archive point indicators | passed | Recalculate 1,052 lines of official verification and test scores key by key, old files remain unwritten |
+| 02 | Feature/time independent rerun | passed | Future Ridge rerun with tags perturbation, history column, availability and history |
+| 03 | Numerical tolerance training rerun | passed | The original strict comparison shows a floating point mantissa difference. 6 tables passed, the maximum absolute difference is 2.49e-14, 5/5 image bytes are the same |
+| 04 | Numerical tolerance training rerun | passed | The original strict comparison shows floating point mantissa difference. 8 tables passed, the maximum absolute difference is 3.02e-14, 10/10 image bytes are the same |
+| 05 | Common window and transfer audit run as is | passed | Same byte hashes for all CSV, four graphs, and DOE report |
+| 06 | Numerical tolerance training rerun | passed | The original strict comparison shows floating point mantissa difference. 12 tables passed, the maximum absolute difference is 4.55e-13, 11/11 picture bytes are the same |
+| 07 | Save independent verification of predictions | passed | 270,420 rows, recalculating point values, occurrences, magnitudes, fits and time keys |
+| 07 Supplements / 08 | Save predictions independent verification | passed | 183,414 rows, weights, rolling scores, paired resampling and training hashes |
+| 09 | Independent readback and clean process rerun | passed | Full replay of 11 results files, perturbing labels for scoring only, verifying composite bounds for positive and negative CQR adjustments |
 
-## 19. 结论
+## 19. Conclusion
 
-项目完成了从小时档案输入、点预测、跨站、需求分组到概率区间的闭环。模型选择依赖业务关注的损失；应用区间前应确认关心分组、时间段和站点的经验覆盖。最终排行榜描述当前两站窗口，仍保留各研究的实验差异。
+The project completed the closed loop from hourly file input, point prediction, cross-site, demand grouping to probability interval. Model selection depends on the loss of business concern; the empirical coverage of the concern group, time period and site should be confirmed before applying the interval. The final ranking describes the current two-station window, and still retains the experimental differences of each study.
 
-## 20. 后续研究
+## 20. Follow-up research
 
-优先取得可信会话时间及运营元数据，并对更多站点和时期作冻结评估。后续会话级阶段先验证原始遥测和关联键，再比较短前缀的简单模型与小型序列编码器。具体依赖与首个试验建议见 [Stage 4 就绪评估](STAGE4_READINESS_ASSESSMENT.md)。
+Prioritize access to trusted session times and operational metadata, and conduct frozen assessments of more sites and periods. A subsequent session-level stage verifies the raw telemetry and associated keys before comparing a simple model with short prefixes to a small sequence encoder. See [Stage 4 Readiness Assessment](STAGE4_READINESS_ASSESSMENT.md) for specific dependencies and first trial recommendations.

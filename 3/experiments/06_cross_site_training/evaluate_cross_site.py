@@ -101,12 +101,12 @@ def summarize(saved, computations):
                 "negative_raw_predictions": int(test.prediction_raw.lt(0).sum()),
             }
             stats.append({
-                **common, **{f"validation_{k}": v for k, v in score(val.actual, val[col]).items()},
+                **common,**{f"validation_{k}": v for k, v in score(val.actual, val[col]).items()},
                 **{f"test_{k}": v for k, v in score(test.actual, test[col]).items()},
                 "test_start": test.target_hour.iloc[0], "test_end": test.target_hour.iloc[-1],
                 "first_test_issue": test.forecast_issued_at.iloc[0], **signed,
             })
-            bias.append({**common, **signed, "n_test": len(test)})
+            bias.append({**common,**signed, "n_test": len(test)})
             for subset, mask in (("zero", test.actual.eq(0)), ("positive", test.actual.gt(0))):
                 part = test.loc[mask]
                 measures = score(part.actual, part[col])

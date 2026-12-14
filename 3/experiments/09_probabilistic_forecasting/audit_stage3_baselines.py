@@ -28,7 +28,7 @@ def point_summary(y, p):
         result.update({f"{name}_n": len(err), f"{name}_proportion": mask.mean(),
                        f"{name}_MAE": np.abs(err).mean() if len(err) else np.nan,
                        f"{name}_RMSE": np.sqrt(np.square(err).mean()) if len(err) else np.nan})
-    return {**result, **occurrence(y, p)}
+    return {**result,**occurrence(y, p)}
 
 
 def audit_metric(row, saved, point_names, count, part):

@@ -1,18 +1,18 @@
-# Experiment 09 概率预测与按时间校准
+# Experiment 09 Probabilistic forecasting and time calibration
 
-## 目标与拟合
+## Target and fitting
 
-预测源时钟每小时归档会话开始数。为 1、3、6、24h 分别拟合 P10、P50、P90 的 Gradient Boosting 回归器，使用 pinball loss。每个分位数只比较三个预设梯度提升配置，按提前验证标签选择最低对应 pinball。原始分位数逐行截为非负，再重新排序；保存原始值与更正值。平方误差 Gradient Boosting 点模型使用完全相同的训练和较早验证日历，按验证 MAE 选参，点结果保存原始及非负版本。
+Forecast source clock number of archive session starts per hour. Fit Gradient Boosting regressors for P10, P50, and P90 for 1, 3, 6, and 24h respectively, using pinball loss. Only three preset gradient boosting configurations are compared for each quantile, and the lowest corresponding pinball is selected by the advance validation label. The original quantiles are truncated to non-negative rows and then reordered; the original and corrected values are saved. Squared Error Gradient Boosting point model uses exactly the same training and earlier validation calendars, selects parameters by validation MAE, and saves the original and non-negative versions of the point results.
 
-官方验证末 28 天划为校准名义窗口。R1–R3 的验证末 14 天划为校准。训练、较早验证、校准和测试相邻边界均执行标签释放清除规则。最终模型只拟合已释放的训练与早期验证，在看到校准标签前冻结。跨站使用源站拟合及校准和目标站因果历史，目标站标签仅用于评分。
+The last 28 days of official verification are designated as the nominal window for calibration. The last 14 days of validation for R1–R3 are designated as calibration. Label release clearing rules are enforced for training, early validation, calibration, and test neighbor boundaries. The final model only fits released training with early validation, frozen before seeing the calibration label. Cross-site use of source site fitting and calibration and target site causal history, target site labels are used only for scoring.
 
-原始区间为重新排序后的 [P10,P90]。CQR 用 max(P10−y, y−P90) 的第 ceil(0.80(n+1)) 个顺序统计量。使用有符号调整，低端 0 截断。若区间倒置，保存原上端并把空区间修复为下端单点。主同站官方测试修复次数为 0。主同站官方测试原始交叉 75/27,064，修正后 0。
+The original interval is [P10,P90] after reordering. CQR uses the ceil(0.80(n+1))th order statistic of max(P10−y, y−P90). Use signed adjustment with low-end 0 truncation. If the interval is inverted, save the original upper end and repair the empty interval to the lower end single point. The number of official test repairs on the main site is 0. Main site official test original cross 75/27,064, corrected 0.
 
-## 官方测试点结果
+## Official test point results
 
-下表为 MAE / RMSE，完整 CSV 包含 R² 与偏差、需求分组误差和原始点 GB。
+The table below shows MAE/RMSE, full CSV including R² vs Bias, Demand Grouping Error and Original Point GB.
 
-| 站点 | h | 恒零 | Seasonal Naive | 预校准点 GB | P50 |
+| Site | h | Constant Zero | Seasonal Naive | Pre-calibration point GB | P50 |
 |---|---|---|---|---|---|
 | Caltech full | 1 | 0.177949 / 0.565539 | 0.278155 / 0.712417 | 0.294287 / 0.573443 | 0.177949 / 0.565539 |
 | Caltech full | 3 | 0.177949 / 0.565539 | 0.278155 / 0.712417 | 0.456896 / 0.910778 | 0.177949 / 0.565539 |
@@ -23,11 +23,11 @@
 | JPL matched | 6 | 0.745492 / 1.664428 | 0.665386 / 1.388586 | 0.925203 / 1.813919 | 0.745492 / 1.664428 |
 | JPL matched | 24 | 0.745492 / 1.664428 | 0.665386 / 1.388586 | 0.854712 / 1.266465 | 0.745492 / 1.664428 |
 
-主同站测试 P50 在 27,064/27,064 行为零。需要同时比较恒零和正需求误差，才能解释 P50 的低 MAE。区间上界仍随小时而变化。
+Primary same-site test P50 has zero lines at 27,064/27,064. A comparison of both constant zero and positive demand errors is required to explain the low MAE of P50. The upper bound of the interval still changes from hour to hour.
 
-## 官方测试区间与分位数
+## Official test intervals and quantiles
 
-| 站点 | h | 原始覆盖 | CQR 覆盖 | 原始宽度 | CQR 宽度 | CQR 区间分数 | 零值覆盖 | 正值覆盖 | 零值宽度 | 正值宽度 | P10 pinball | P50 pinball | P90 pinball |
+| site | h | original coverage | CQR coverage | Raw width | CQR width | CQR interval fraction | zero coverage | positive coverage | zero width | Positive-count width | P10 pinball | P50 pinball | P90 pinball |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Caltech full | 1 | 93.76% | 93.76% | 0.936796 | 0.936796 | 1.414448 | 100.00% | 52.58% | 0.839445 | 1.579533 | 0.017795 | 0.088974 | 0.123650 |
 | Caltech full | 3 | 95.03% | 95.03% | 1.302876 | 1.302876 | 1.744677 | 100.00% | 62.25% | 1.192975 | 2.028471 | 0.017795 | 0.088974 | 0.156673 |
@@ -38,13 +38,13 @@
 | JPL matched | 6 | 94.00% | 94.00% | 3.646552 | 3.646552 | 4.229284 | 100.00% | 80.14% | 1.983589 | 7.488290 | 0.074549 | 0.372746 | 0.348379 |
 | JPL matched | 24 | 95.86% | 95.86% | 2.698832 | 2.698832 | 3.145486 | 100.00% | 86.30% | 1.745351 | 4.901539 | 0.074549 | 0.372746 | 0.239999 |
 
-覆盖以包含端点计算，区间分数为宽度加端点漏覆盖距离的 10 倍。离散计数和大质量零点可能使覆盖超过 80%，尤其当零点总落在区间内时。分组覆盖是事后诊断，训练和校准权重均不使用测试组别。
+Coverage is calculated inclusive of the endpoints, and the interval fraction is the width plus 10 times the endpoint leakage coverage distance. Discrete counts and large-mass zeros can push coverage beyond 80%, especially if the zeros always fall within the interval. Group coverage is a post hoc diagnostic, and neither training nor calibration weights use test groups.
 
-## 调整量及校准
+## Adjustment amount and calibration
 
-主固定窗 0/8 个同站–跨度的校准调整非零。全部 44 个设定中，0 个调整非零。调整精确为零时 CQR 与原区间完全重合。即使严格按秩校准，包含离散零点的区间也可能持续过覆盖，无法据此认定正值组校准良好。区分同窗校准和测试表现。
+Main Fixed Window 0/8 Co-station – Calibration adjustment for span is non-zero. Of the total 44 settings, 0 adjustments are non-zero. When the adjustment is exactly zero, the CQR completely coincides with the original interval. Even if the calibration is strictly rank-based, intervals containing discrete zeros may continue to be over-covered, making it impossible to conclude that the positive group is well calibrated. Distinguish between classmates' calibration and test performance.
 
-| 站点 | h | 校准小时 | 秩 | 调整 | 原覆盖 | CQR 覆盖 |
+| Site | h | Calibration Hour | Rank | Adjustment | Original Coverage | CQR Coverage |
 |---|---|---|---|---|---|---|
 | Caltech full | 1 | 672 | 539 | 0.000000 | 95.39% | 95.39% |
 | Caltech full | 3 | 670 | 537 | 0.000000 | 96.12% | 96.12% |
@@ -55,9 +55,9 @@
 | JPL matched | 6 | 667 | 535 | 0.000000 | 96.70% | 96.70% |
 | JPL matched | 24 | 649 | 520 | 0.000000 | 97.23% | 97.23% |
 
-## 滚动窗口
+## Rolling windows
 
-| 窗口 | 站点 | 校准 CQR 覆盖 | 测试原覆盖 | 测试 CQR 覆盖 | 测试 CQR 宽度 |
+| Window | Site | Calibrate CQR Coverage | Test Original Coverage | Test CQR Coverage | Test CQR Width |
 |---|---|---|---|---|---|
 | R1 | Caltech full | 93.75%–99.09% | 90.28%–93.25% | 90.28%–93.25% | 2.384–2.851 |
 | R1 | JPL matched | 91.69%–93.66% | 89.09%–90.48% | 89.09%–90.48% | 3.576–4.528 |
@@ -66,18 +66,18 @@
 | R3 | Caltech full | 96.43%–99.40% | 98.12%–99.70% | 98.12%–99.70% | 1.012–2.417 |
 | R3 | JPL matched | 97.32%–97.90% | 97.62%–99.70% | 97.62%–99.70% | 1.103–4.163 |
 
-24h 与 168h 块使用 2500 次移动区块平均。区间对同小时、同区块成对抽样，分别估计覆盖、宽度及区间分数和它们的 CQR 减原始差。bootstrap 区间反映窗口内的相关性与采样不确定性，小时依赖与站点/时间漂移限制了交换性。此研究报告经验覆盖。
+24h vs. 168h blocks are averaged using 2500 moving blocks. Interval pairs were sampled in pairs from the same hour and block, and the coverage, width, and interval scores and their CQR minus raw differences were estimated respectively. The bootstrap intervals reflect correlation and sampling uncertainty within the window, and hourly dependence and site/time drift limit commutability. This research report experiences coverage.
 
-| 官方 1h | 块长 | CQR 覆盖 95% 区间 | CQR 宽度 95% 区间 |
+| Official 1h | Block length | 95% CI for CQR coverage | 95% CI for CQR width |
 |---|---|---|---|
 | Caltech full | 168 | [92.67%, 95.03%] | [0.716423, 1.133508] |
 | Caltech full | 24 | [92.91%, 94.53%] | [0.845547, 1.027243] |
 | JPL matched | 168 | [92.14%, 93.91%] | [1.786237, 1.998298] |
 | JPL matched | 24 | [92.14%, 93.88%] | [1.737656, 2.048121] |
 
-## 探索性跨站
+## Exploratory cross-site
 
-| 方向 | h | 源校准覆盖 | 匹配同站覆盖 | 覆盖差 | 源校准宽度 | 匹配宽度 |
+| Direction | h | Source-calibrated coverage | Match same-site coverage | Coverage difference | Source calibration width | Match width |
 |---|---|---|---|---|---|---|
 | Caltech → JPL | 1 | 93.59% | 92.99% | +0.59 pp | 1.981760 | 1.897584 |
 | Caltech → JPL | 3 | 90.69% | 96.25% | -5.56 pp | 2.207758 | 3.497811 |
@@ -88,8 +88,8 @@
 | JPL → Caltech | 6 | 96.10% | 95.74% | +0.35 pp | 3.158485 | 1.331332 |
 | JPL → Caltech | 24 | 96.72% | 94.18% | +2.54 pp | 2.826365 | 1.201923 |
 
-可比较场景共享官方测试时点。源校准跨站结果反映目标历史可用时的区间迁移。同源校准的覆盖无法仅凭名义水平外推到另一站。
+Comparable scenarios share official test time points. Source calibration cross-site results reflect interval transfer when target history is available. Coverage from homologous calibrations cannot be extrapolated to another station on the basis of nominal levels alone.
 
-## 复现与范围
+## Reproduction and scope
 
-`experiments/09_probabilistic_forecasting/run_probabilistic_forecasting.py --verify` 在干净进程重训并替换评分专用测试标签。独立 `verify_experiment.py` 核查预测键、分位数约束、选参、校准秩、区间及重采样指标。输入为通过原有数据合约的小时表。时区和实际运营覆盖未知。预测整数计数的连续分位数可理解为端点估计，区间相对颗粒度和样本分布应一并考察。
+`experiments/09_probabilistic_forecasting/run_probabilistic_forecasting.py --verify` retrains and replaces the scoring-specific test labels in the clean process. Independently `verify_experiment.py` checks prediction keys, quantile constraints, selection parameters, calibration ranks, intervals and resampling metrics. The input is an hourly schedule via the original data contract. Time zones and actual operational coverage are unknown. Predicting continuous quantiles of integer counts can be understood as endpoint estimates, and the relative granularity of the interval and the sample distribution should be examined together.

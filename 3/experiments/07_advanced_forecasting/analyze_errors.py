@@ -32,7 +32,7 @@ SCOPE = {**dict(zip(FOCUS, ["Caltech · full", "JPL · matched", "Caltech → JP
 
 def label(model, variant="raw"):
     name = STYLE[model][0]
-    return name + (" 截断" if variant == "nonnegative" else "")
+    return name + ("Truncate" if variant == "nonnegative" else "")
 
 
 def analyze(saved, hurdle, residual, config, archive, archived_refs):
@@ -64,13 +64,13 @@ def analyze(saved, hurdle, residual, config, archive, archived_refs):
                         groups.append({**tag, "group": group, "n": int(mask.sum()), "percentage": 100 * mask.mean(),
                                        **result})
                         record.update({f"{group}_{k}": v for k, v in result.items() if k in {"MAE", "RMSE"}})
-            metric_rows.append({**tag, **record, "prediction_reference": block.reference_file.iat[0]})
+            metric_rows.append({**tag,**record, "prediction_reference": block.reference_file.iat[0]})
         components = exemplar_rows.merge(hurdle.loc[hurdle.case.eq(case) & hurdle.horizon_hours.eq(h)],
                                          on=KEY, validate="one_to_one")
         for partition, rows in components.groupby("partition"):
             z = rows.actual.gt(0)
             kind = {**meta, "partition": partition}
-            classification.append({**kind, **occurrence_metrics(rows.actual, rows.probability, config["probability_threshold"])})
+            classification.append({**kind,**occurrence_metrics(rows.actual, rows.probability, config["probability_threshold"])})
             magnitudes.append({**kind, "n_positive": int(z.sum()),
                                **demand_metrics(rows.loc[z, "actual"], rows.loc[z, "conditional_magnitude_raw"]),
                                **{f"final_{k}": v for k, v in demand_metrics(rows.loc[z, "actual"],
@@ -88,7 +88,7 @@ def analyze(saved, hurdle, residual, config, archive, archived_refs):
         for v in ("raw", "nonnegative"):
             values = rrows[f"prediction_{v}"]
             score = demand_metrics(rrows.actual, values)
-            corrections.append({**meta, "variant": v, **{f"seasonal_{k}": base[k] for k in ["MAE","RMSE","bias"]},
+            corrections.append({**meta, "variant": v,**{f"seasonal_{k}": base[k] for k in ["MAE","RMSE","bias"]},
                                 **{f"residual_{k}": score[k] for k in ["MAE","RMSE","bias"]},
                                 "MAE_improvement": base["MAE"] - score["MAE"],
                                 "RMSE_improvement": base["RMSE"] - score["RMSE"],
@@ -294,83 +294,83 @@ def report(metrics, classification, positive, corrections, subgroup, gaps, fit, 
                           & ~metrics.model.isin(["Hurdle", "Seasonal Residual"]), "test_RMSE"].min()
     example = gaps.loc[gaps.case.eq("Caltech->JPL") & gaps.horizon_hours.eq(1)
                        & gaps.model.eq("Hurdle") & gaps.variant.eq("nonnegative")].iloc[0]
-    return f"""# Experiment 07 充电需求的 Hurdle 与季节残差学习
+    return f"""# Experiment 07 Hurdle and Seasonal Residual Learning of Charging Demand
 
-## 问题与方法
+## Problems and methods
 
-此前 Seasonal Naive 的 MAE 强，零记录小时占比高，按零值和正值分组时模型排名不同。Hurdle 分别估计发生概率 p(x)=P(y>0|x) 与正目标上的条件数量 μ(x)，原始预测为 p(x)×μ(x)。发生分类使用全量可用标签，数量回归只使用正值标签。3 个分类器与 3 个数量模型组成 9 对候选，复用候选组件的验证输出，避免逐组合重复拟合。条件数量模型的原始输出供诊断。主 Hurdle 预测对最终乘积取 max(0,预测)。
+Previously, Seasonal Naive's MAE was strong, with a high proportion of zero recorded hours, and model rankings were different when grouped by zero values and positive values. Hurdle estimates the occurrence probability p(x)=P(y>0|x) and the conditional mean μ(x) on the positive target respectively, and the original prediction is p(x)×μ(x). Occurrence classification uses the full range of available labels, and conditional count regression uses only positive labels. 3 classifiers and 3 conditional count models form 9 pairs of candidates, and the verification output of the candidate components is reused to avoid repeated fitting on a combination-by-combination basis. Raw output of the conditional quantity model for diagnostics. The main Hurdle prediction takes max(0,prediction) for the final product.
 
-季节残差学习以已有 Seasonal Naive 的 y(t+h−24) 为基准。训练标签是已可用的真实值减去该样本的季节预测。Ridge、Random Forest 和 Gradient Boosting 各候选估计带符号的残差。推理时将预测残差加回基准，并分别保存原始及最终截断版本。残差本身保持有符号。两个方法均继续使用既有的 34 个特征和直接滚动起点。
+Seasonal residual learning is based on y(t+h−24) with Seasonal Naive. The training labels are the available ground truth minus the seasonal prediction for that sample. Ridge, Random Forest, and Gradient Boosting estimate signed residuals for each candidate. During inference, the prediction residuals are added back to the baseline, and the original and final clipped versions are saved separately. The residuals themselves remain signed. Both methods continue to use the existing 34 features and direct rolling starting points.
 
-## 实验和公平性
+## Experimental controls
 
-07A 使用官方完整历史 Caltech 同站切分并先通过阶段验证。07B 使用 JPL 的官方共同窗口。候选结构和参数网格在 Caltech 前固定，JPL 与跨站按各自训练站验证集重新选参。07C 使用双向迁移，另拟合共同窗口 Caltech 同站对照，以匹配训练历史长度。全部窗口与官方训练、验证、最终拟合和测试哈希核对。各候选只按原始验证 MAE 选择，最后从头拟合已释放的训练与验证行。无类别阈值或分组测试调参。固定阈值 0.5 只用于分类指标。
+07A Use the official complete history of Caltech to split the same site and pass the stage verification first. 07B Use JPL's official common window. The candidate structures and parameter grids were fixed before Caltech, and JPL and cross-site reselected parameters based on the validation sets of their respective training stations. 07C uses bidirectional transfer and also fits a common window Caltech same-site comparison to match the training history length. All windows checked with official training, validation, final fit and test hashes. Each candidate is selected based on the original validation MAE only, and finally the released training and validation rows are fit from scratch. There are no category thresholds or grouped test parameters. A fixed threshold of 0.5 is used only for categorical metrics.
 
-目标都是原源时钟的 2020-07-15 00:00 至 2020-12-02 22:00 共 3,383 小时。跨站仅从源站标签训练，冻结后使用目标站届时可用的历史。它属于使用目标历史的迁移。官方基准从历史预测文件逐键读取并重算指标，未复制原预测文件或更新旧结果。部分候选的随机森林并行拟合，串行预测确保求和顺序一致。
+The targets are all from 2020-07-15 00:00 to 2020-12-02 22:00 of the original source clock, a total of 3,383 hours. Cross-site training only starts from the source-site labels, and after freezing uses the history available at the target site at that time. It is a transfer that uses target history. The official benchmark reads key-by-key from historical forecast files and recalculates indicators, without copying the original forecast files or updating old results. Partial candidate random forests are fitted in parallel, and serial prediction ensures consistent summation order.
 
-## 主结果
+## Main results
 
-前三个分数列为 MAE / RMSE。新方法列用最终非负版本，最优列纳入各官方模型原版及已有截断版本。
+The first three scores are listed as MAE/RMSE. The new method column uses the final non-negative version, and the optimal column includes the original and existing clipped versions of each official model.
 
-| 设定 | h | Seasonal Naive | Hurdle | 季节残差 | 最低 MAE | 最低 RMSE |
+| Settings | h | Seasonal Naive | Hurdle | Seasonal Residual | Minimum MAE | Minimum RMSE |
 |---|---:|---|---|---|---|---|
 {chr(10).join(outcome)}
 
-下表统计每个方法改善 Seasonal Naive 的跨度数。正值和零值分组是事后诊断。
+The following table counts the number of spans each method improves on Seasonal Naive. The grouping of positive and zero values is a post hoc diagnostic.
 
-| 设定 | 新方法 | 整体 MAE | 整体 RMSE | 零值 MAE | 正值 MAE |
+| Settings | New Method | Overall MAE | Overall RMSE | Zero MAE | Positive MAE |
 |---|---|---:|---:|---:|---:|
 {chr(10).join(interpretation)}
 
-Zero 与 positive 排名应分别解释。发生概率与正条件均值相乘是期望预测，零值频繁时，即使发生概率准确，非零的期望也可能增加零值小时绝对误差。季节残差的绝对误差有时变大。截断版的最大恶化小时占比为 {over.fraction_absolute_error_worse:.2%}（{SCOPE[over.case]}，{over.horizon_hours}h），该比例按逐小时与同一季节基准比较。残差表还记录 MAE、RMSE 和绝对偏差改善，数值为正代表改善。
+Zero and positive rankings should be interpreted separately. The probability of occurrence multiplied by the positive conditional mean is the expectation prediction. When zero values are frequent, even if the probability of occurrence is accurate, the non-zero expectation may increase the absolute error when the zero value is small. The absolute error of seasonal residuals sometimes becomes larger. The clipped version of the maximum worsening hour proportion is {over.fraction_absolute_error_worse:.2%} ({SCOPE[over.case]}, {over.horizon_hours}h), which is compared hourly to the same seasonal baseline. The residual table also records MAE, RMSE, and absolute deviation improvements, with positive values representing improvement.
 
-## Hurdle 发生与数量诊断
+## Hurdle occurrence and quantity diagnosis
 
-分类报告与数量回归分开。PR-AUC 为梯形积分，CSV 还记录平均精度 AP。最后一列在真实正需求小时评估原始条件数量 μ，整体 Hurdle 对这些小时的误差另见分组表。校准图显示非空等宽概率箱，箱内观测频率用于描述校准。
+Categorical reporting is separate from conditional count regression. PR-AUC is the trapezoidal integral, and the CSV also records the average precision AP. The last column evaluates the raw condition quantity μ at true positive demand hours, the overall Hurdle error for these hours is also shown in the grouping table. The calibration plot shows non-empty equal-width probability bins, and the observed frequencies within the bins are used to describe the calibration.
 
-| 设定 | h | Precision | Recall | F1 | ROC-AUC | PR-AUC | Brier | 条件数量 MAE / RMSE |
+| Settings | h | Precision | Recall | F1 | ROC-AUC | PR-AUC | Brier | Number of conditions MAE / RMSE |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
 {chr(10).join(classification_rows)}
 
-## 两个迁移方向
+## Two transfer directions
 
-迁移差为跨站测试误差减同一目标站匹配同站误差。括号为相对差百分比。表内是新方法截断版，CSV 保留同口径的原版和官方对照。比较只在目标相同的条件下解释。
+The transfer difference is the cross-site test error minus the same-site matching error at the same target station. The brackets are the relative difference percentages. The table is a clipped version of the new method, and the CSV retains the original version and official comparison of the same definition. Comparisons are only interpreted if the targets are identical.
 
-| 方向 | h | 方法 | MAE 差 | RMSE 差 |
+| direction | h | method | MAE difference | RMSE difference |
 |---|---:|---|---:|---:|
 {chr(10).join(transfers)}
 
-## 超参数与拟合验证
+## Hyperparameters and fitting verification
 
-| 设定 | h | 方法 | 最终全量拟合 | 选定参数 | 验证原始 MAE |
+| Settings | h | Method | Final full fit | Selected parameters | Verify original MAE |
 |---|---:|---|---:|---|---:|
 {chr(10).join(selections)}
 
-数量模型的训练和最终拟合样本数及时间戳哈希单列保存，残差目标保留符号并保存顺序哈希。每个模型实际预测均通过未来观测扰动测试。独立脚本重建预测公式、指标、候选赢家和官方拟合键。先验保护清单覆盖 Stage 2 和 Stage 3 的已有文件。两份组件表以 case、horizon_hours、partition、target_hour 与主预测表连接，避免复制逐小时实际值。
+The number of training and final fitted samples and timestamp hashes of the quantitative model are saved in single columns, and the residual target retains the sign and saves the sequential hash. Each model's actual predictions are tested against future observational perturbations. Standalone scripts reconstruct forecast formulas, indicators, candidate winners and official fitting keys. The a priori protection list covers existing files from Stage 2 and Stage 3. The two component tables are connected to the main forecast table using case, horizon_hours, partition, and target_hour to avoid duplicating actual hourly values.
 
-## 完整指标
+## Complete metrics
 
-| 设定 | h | 模型 | MAE | RMSE | R² | 偏差 | 零 MAE | 正 MAE | 零 RMSE | 正 RMSE |
+| Settings | h | Model | MAE | RMSE | R² | Bias | Zero MAE | Positive MAE | Zero RMSE | Positive RMSE |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
 {chr(10).join(scores)}
 
-## 局限、结论与可行扩展
+## Limitations, conclusions and possible extensions
 
-Hurdle 的优势集中在特定站点和指标。Caltech 1h 的 RMSE 为 {cal1.test_RMSE:.6f}，但其 MAE 为 {cal1.test_MAE:.6f}，高于 Seasonal Naive。JPL 3h 的 Hurdle 同时达到 {jpl3.test_MAE:.6f} MAE 和 {jpl3.test_RMSE:.6f} RMSE。Caltech→JPL 1h 的 Hurdle 达到 {forward1.test_MAE:.6f}/{forward1.test_RMSE:.6f}，相对 JPL 匹配同站 Hurdle，MAE 差 {example.MAE_gap:+.6f} 而 RMSE 差 {example.RMSE_gap:+.6f}。JPL→Caltech 1h 的 Hurdle RMSE 为 {back1.test_RMSE:.6f}，较长跨度仍由 Seasonal Naive 领先。
+Hurdle's strengths focus on specific sites and metrics. Caltech 1h's RMSE is {cal1.test_RMSE:.6f}, but its MAE is {cal1.test_MAE:.6f}, which is higher than Seasonal Naive. The Hurdle of JPL 3h achieves both {jpl3.test_MAE:.6f} MAE and {jpl3.test_RMSE:.6f} RMSE. The Hurdle of Caltech→JPL 1h reaches {forward1.test_MAE:.6f}/{forward1.test_RMSE:.6f}. Compared with JPL, it matches the Hurdle of the same station. The MAE difference is {example.MAE_gap:+.6f} and the RMSE difference is {example.RMSE_gap:+.6f}. The Hurdle RMSE for JPL→Caltech 1h is {back1.test_RMSE:.6f}, with the longer span still led by Seasonal Naive.
 
-Seasonal Residual 在 JPL 同站四个跨度均改善 Seasonal Naive 的 RMSE，但只在 1h 改善整体 MAE。Caltech→JPL 24h 的截断残差 RMSE 为 {forward24.test_RMSE:.6f}，与此前最优的 {prior24:.6f} 相差 {prior24-forward24.test_RMSE:.6f}。该差值很小，缺乏跨窗口稳定性证据。
+Seasonal Residual improves the RMSE of Seasonal Naive in all four horizons at the same site in JPL, but only improves the overall MAE at 1h. The clipped residual RMSE of Caltech→JPL 24h is {forward24.test_RMSE:.6f}, which is {prior24-forward24.test_RMSE:.6f} different from the previous optimal {prior24:.6f}. The difference is small and lacks evidence of stability across windows.
 
-结论适用于两个归档站点及当前时间窗口。时区和运营覆盖未知，零值表示没有归档的新会话记录。滚动起点假设计数及时可用。两种模型的候选网格有限。分类概率未做二次校准，模型辨别力和概率可靠性仍需分开判断。当前分数没有跨窗口不确定性区间。图表主比较用已有原始基准和新模型截断值，所有原版与官方截断版均在表中。概率校准和残差分布图示例为 1h 和 24h，实际与预测图用 1h 全测试窗的逐日均值。
+Conclusions apply to both archive sites and the current time window. Time zone and operational coverage are unknown, and a value of zero means no new session records are archived. The rolling origin assumes that the count is available in time. There are limited candidate meshes for both models. The classification probability has not been calibrated twice, and the model discrimination and probability reliability still need to be judged separately. There is no cross-window uncertainty interval for the current score. The main comparison of the chart uses the existing original baseline and the new model cutoff values. All original and official cutoffs are in the table. Examples of probabilistic calibration and residual distribution plots are 1h and 24h, and actual vs. forecast plots are daily averages over the full 1h test window.
 
-- 扩展 C 可用时间顺序的样本外预测训练门控或非负集成权重，并约束权重选择使用验证窗口。逐跨度比较稳定性和失效情形。
-- 扩展 D 可用分位数回归和 pinball loss，并留出时间上独立的校准段进行 conformal 区间。在存在时序依赖和分布变化时，应报告分跨度覆盖率和区间宽度，谨慎解释覆盖保证。
+- Extension C to train gated or non-negative ensemble weights with time-ordered out-of-sample predictions and constrain weight selection using a validation window. Compare stability and failure scenarios span-by-span.
+- Extended D can use quantile regression and pinball loss, and allow time-independent calibration segments for conformal intervals. In the presence of timing dependencies and distribution changes, span coverage and interval width should be reported and coverage guarantees interpreted with caution.
 
-以上扩展均未实现。运行环境为 Python {env['python']}、scikit-learn {env['scikit_learn']}、pandas {env['pandas']}、NumPy {env['numpy']}、Matplotlib {env['matplotlib']}。
+None of the above extensions are implemented. The running environment is Python {env['python']}, scikit-learn {env['scikit_learn']}, pandas {env['pandas']}, NumPy {env['numpy']}, Matplotlib {env['matplotlib']}.
 
 ```powershell
 python -B experiments/07_advanced_forecasting/verify_experiment.py
 python -B experiments/07_advanced_forecasting/evaluate_models.py --verify
 ```
 
-第二条命令在干净进程重拟合，并扰动只供评估的测试标签缓冲区，保留可用历史。预期输出与正式实验相同，耗时字段除外。
+The second command refits in a clean process and perturbs the evaluation-only test label buffer, preserving the available history. The expected output is the same as the formal experiment, except for the time-consuming fields.
 """

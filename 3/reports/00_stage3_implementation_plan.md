@@ -1,56 +1,56 @@
-# Stage 3 实施方案
+# Stage 3 Implementation Plan
 
-适用于两站的 1、3、6、24 小时直接预测和双向迁移。当前为 Phase 1，以下为下一阶段的工作清单、协议和验收条件。
+This historical plan records the protocol proposed before the Stage 3 experiments. It covers 1, 3, 6, and 24-hour direct forecasts and bidirectional transfer between Caltech and JPL. See [the final report](STAGE3_FINAL_REPORT.md) for completed experiments and their results.
 
-## 1. 固定输入口径并建立一小时回归基准
+## 1. Fix the input definition and establish a one-hour regression baseline
 
-- 用配置引用 Stage 2 顶层会话及小时表。读取原表，核对哈希、类型、唯一键、覆盖范围、全量逐小时对账和零区间。生成版本化的轻量小时视图与来源清单。按已记录会话开始数建模，默认源时钟、覆盖未知、计数保留原样。缺失小时与已存在的计数为零行需要不同状态，验证发现真正小时断档时停止并记录。
-- 保留原 Caltech 1h 的 15,791/3,385/3,384 样本回归测试，先复现 MAE/RMSE 和原预测。保存原始预测及截断后的配对对照，比较 R²、负预测数、零值子组与非零子组。将源快照、预测语义和评估协议版本写入结果。可信证据触发时区或覆盖口径变更时，以新版本独立跑同一组键的对照并解释差异。
-- 复用 `train_baselines.py` 的质量检查、评分和训练管道，在 Stage 3 中引入薄层配置、时序索引和模型工厂。让 `run_all.py` 明确工作模式、输出目录和配置哈希，禁止将 Stage 2 或原始路径用作输出。先跑一小时小型复现，再执行正式模型矩阵。
+- Reference the Stage 2 top-level session and hour schedule with configuration. Read the original table and check the hash, type, unique key, coverage, full hourly reconciliation and zero interval. Generate versioned lightweight hourly views and source lists. Modeled by number of recorded session starts, default source clock, coverage unknown, count left as is. Missing hours and existing rows with a count of zero require different states. Verification stops and records when a real hour gap is found.
+- Retain the original Caltech 1h 15,791/3,385/3,384 sample regression test, first reproduce MAE/RMSE and the original prediction. Save original predictions and truncated paired controls to compare R², number of negative predictions, and zero-valued subgroups with non-zero subgroups. Write the source snapshot, prediction semantics, and evaluation protocol version to the results. When credible evidence triggers a change in time zone or coverage, run a comparison of the same set of keys independently with the new version and explain the differences.
+- Reuse the quality inspection, scoring and training pipeline of `train_baselines.py`, and introduce thin-layer configuration, timing index and model factory in Stage 3. Make `run_all.py` explicit about the working mode, output directory and configuration hash, disallowing the use of Stage 2 or raw paths as output. Run a small replica for an hour first, then execute the formal model matrix.
 
-## 2. 定义 Direct Forecasting 的时间对齐
+## 2. Define the time alignment of Direct Forecasting
 
-固定每小时前滚一次。令 `y[t]` 为目标起点 t 的 `[t,t+1h)` 计数，`o` 为发布时点，`h ∈ {1,3,6,24}` 为距目标区间结束的小时数。令 `Δ=1 小时`，目标起点为 `t=o+(h−1)×Δ`，目标结束为 `t+Δ=o+h×Δ`。以 10:00 发布为例，1h、3h、6h、24h 分别对应 10:00–11:00、12:00–13:00、15:00–16:00、次日 09:00–10:00。每个预测跨度单独拟合，标签为单个目标小时计数。
+Fixed roll forward every hour. Let `y[t]` be the `[t,t+1h)` count at the target starting point t, `o` be the forecast issue time, and `h ∈ {1,3,6,24}` be the number of hours from the end of the target interval. Let `Δ=1 hour`, the target start point is `t=o+(h−1)×Δ`, and the target end point is `t+Δ=o+h×Δ`. Taking the release at 10:00 as an example, 1h, 3h, 6h, and 24h correspond to 10:00–11:00, 12:00–13:00, 15:00–16:00, and 09:00–10:00 the next day respectively. Each forecast horizon is fit individually, labeled with a single target hour count.
 
-| 变量 | 可复用定义 |
+| Variables | Reusable definitions |
 |---|---|
-| 日历 | 取目标起点 t 的小时、星期和周末，发布时已知。沿用固定 23+6+1 列。两站共用时钟口径和列顺序。 |
-| 历史计数 | 取 `y[o−1h]`、`y[o−24h]`、`y[o−168h]`，均为已完成小时。按目标行实现时，对应偏移为 `h`、`h+23`、`h+167` 小时。 |
-| 24 小时均值 | 对 `y[o−24h]` 至 `y[o−1h]` 共 24 点求均值。目标行实现为 `shift(h).rolling(24, min_periods=24)`。 |
-| Seasonal Naive | 取 `y[t−24h]` 作为目标小时的 24 小时周期参考，所有当前 h 均满足参考小时结束 ≤ o，h=24 恰在 o 完成。 |
+| Calendar | Get the hour, day of the week, and weekend of the target starting point t, known at the time of publication. Keep the fixed 23+6+1 column. The two stations share the clock definition and column order. |
+| Historical Count | Take `y[o−1h]`, `y[o−24h]`, `y[o−168h]`, which are all completed hours. When implemented by target row, the corresponding offsets are `h`, `h+23`, and `h+167` hours. |
+| 24-hour average | Calculate the average of a total of 24 points from `y[o−24h]` to `y[o−1h]`. The target row is implemented as `shift(h).rolling(24, min_periods=24)`. |
+| Seasonal Naive | Take `y[t−24h]` as the 24-hour period reference of the target hour. All current h satisfy the reference hour end ≤ o, h=24 is completed exactly at o. |
 
-记录 `forecast_issued_at`、`target_hour`、`target_end`、`latest_history_hour` 与数据可用时延。默认假定上一小时在发布时到达。若确认上报延迟，按可用时间重建滞后，Seasonal Naive 必要时退到更早的同周期小时，并单独登记协议。历史间距在连续时间轴上计算。可信 UTC 映射可用时，保持 UTC 滞后并独立派生当地墙钟日历，特别验证 DST 的重复、跳过小时时间键。主基准周期固定为 24 实际小时。
+Record `forecast_issued_at`, `target_hour`, `target_end`, `latest_history_hour` and data available delay. The default assumes that the previous hour arrived at the time of publication. If the reporting delay is confirmed, the lag will be reconstructed according to the available time. Seasonal Naive will retreat to an earlier hour in the same period if necessary, and register the agreement separately. Historical intervals are calculated on a continuous timeline. When a trusted UTC mapping is available, maintain UTC lag and independently derive local wall clock calendars, specifically verifying DST's repeating, skipped hour time keys. The main base period is fixed at 24 real hours.
 
-验收用合成序列逐条查值，覆盖四个跨度、午夜与若适用的 DST，验证滚动窗口无当前未完成计数。更改任一发布时点之后的观测，既有特征和预测应不变。检查每行最新输入的观测结束时间、训练标签结束时间与发布时间。
+Acceptance is checked one by one using a synthetic sequence covering the four horizons, midnight and DST if applicable, verifying that the rolling window has no current outstanding count. Changing observations after any release point should leave existing characteristics and predictions unchanged. Check the latest input observation end time, training label end time and release time of each row.
 
-## 3. 冻结同站切分与模型选择
+## 3. Freeze same-site segmentation and model selection
 
-- 原 Caltech 70/15/15 只作历史复现。正式同站实验在各站历史已就绪的**共同目标网格**上，对四个跨度统一去掉前 `168+23=191` 个目标小时作为预热，再按时间以 floor(0.70n) 和 floor(0.85n) 冻结目标期边界。各跨度使用相同测试目标，每个目标的发布时点随 h 变化。训练标签的区间结束须 ≤ 验证最早发布时点，验证用于选参的标签结束须 ≤ 测试最早发布时点。按最长跨度的最早发布时点统一裁剪训练、验证尾部，并登记被裁剪的边界行及实际比例。之前已完成且已到达的小时可作后续历史输入。正式一小时结果遵循[统一训练协议](03_unified_1h_revision.md)。在验证期选参后，各学习模型使用同一组可用的训练与验证标签重新拟合，再固定参数滚动预测。
-- 按模型、站点与 h 独立选参，唯一主准则为验证 MAE。并列按预先规定的较简单候选及稳定顺序决胜。冻结候选、预处理、截断口径和目标窗口后，批量保存测试输出。原 Caltech 测试已被 Stage 2 检视，若新窗口重叠应披露。可在训练和验证时期内部补做小型前推验证，综合评估季节性和 2020 变化。
-- 新 Stage 3 主表以非负预测比较四个模型，对输出统一取 `max(0,p)`。保留 raw 敏感性表和预测，不取整。统一用非负验证预测做选参，原一小时回归基准继续保留其 raw 选参协议。
+- Original Caltech 70/15/15 for historical reproduction only. Formal same-site experiments are carried out on the **common target grid** where each station has a history ready. For the four horizons, the first `168+23=191` target hours are uniformly removed as a warm-up, and then the target period boundaries are frozen with floor(0.70n) and floor(0.85n) according to time. The same test target is used in each horizon, and the forecast issue time of each target changes with h. The end of the training label interval must be ≤ the earliest forecast issue time for verification, and the end of the label used for parameter selection for verification must be ≤ the earliest forecast issue time for testing. The training and verification tails are uniformly trimmed according to the earliest forecast issue time of the longest span, and the trimmed boundary rows and actual proportions are registered. Previously completed and reached hours are available for subsequent historical entry. Official one-hour results follow [Unified Training Protocol](03_unified_1h_revision.md). After parameter selection in the validation period, each learning model is refitted using the same set of available training and validation labels, and then the parameters are fixed for rolling prediction.
+- Parameters are selected independently by model, site and h, and the only main criterion is to verify MAE. The tie-breaker will be based on the predetermined simpler candidates and the stable order. Batch save test output after freezing candidates, preprocessing, cutoffs, and target windows. The original Caltech test has been reviewed by Stage 2 and should be disclosed if the new window overlaps. Small push-forward validations can be done internally during the training and validation periods to comprehensively assess seasonal and 2020 changes.
+- The new Stage 3 main table compares four models with non-negative prediction, and uniformly takes `max(0,p)` for the output. Keep raw sensitivity tables and predictions without rounding. Non-negative verification predictions are uniformly used as parameters for selection, and the original one-hour regression benchmark continues to retain its raw parameter selection protocol.
 
-| 模型 | 训练与验证设置 |
+| Model | Training and Validation Setup |
 |---|---|
-| Seasonal Naive | 固定 24 小时周期，无学习参数，用同一测试目标键。 |
-| Ridge | 训练集拟合 `StandardScaler` 和 Ridge。初始网格 alpha=[0.1,1,10,100,1000,3000,10000]。上界再次胜出时记录，依据验证期预设扩展规则处理。 |
-| Random Forest Regressor | 固定 `random_state=42` 和可控 `n_jobs`，初始 `n_estimators=300`，验证 `max_depth` 为 8、16 或 None，`min_samples_leaf` 为 2、8 或 24。树使用相同 34 列，无 scaler。 |
-| Gradient Boosting Regressor | 固定 `random_state=42`，`loss='squared_error'`，初始验证 `n_estimators` 为 100、250，`learning_rate` 为 0.03、0.10，`max_depth` 为 2、3，`min_samples_leaf=10`。维持固定时序验证，关闭随机内部早停。 |
+| Seasonal Naive | Fixed 24-hour period, no learning parameters, using the same test target key. |
+| Ridge | Training set fitted to `StandardScaler` and Ridge. Initial grid alpha=[0.1,1,10,100,1000,3000,10000]. When the upper bound wins again, it will be recorded and processed according to the preset expansion rules during the verification period. |
+| Random Forest Regressor | Fixed `random_state=42` and controllable `n_jobs`, initial `n_estimators=300`, verified `max_depth` is 8, 16 or None, `min_samples_leaf` is 2, 8 or 24. The tree uses the same 34 columns, no scaler. |
+| Gradient Boosting Regressor | Fixed `random_state=42`, `loss='squared_error'`, initial verification of `n_estimators` is 100, 250, `learning_rate` is 0.03, 0.10, `max_depth` is 2, 3, `min_samples_leaf=10`. Maintain fixed timing verification and turn off random internal early stops. |
 
-先做单站 1h 的树模型和两基线同协议对照，再批量跑两站 × 四模型 × 四时域。每个站点与时域保留相同的真实值、模型测试键与预测次数。记录训练耗时、样本量、划分、参数和库版本。
+First make a tree model of a single station for 1 hour and compare the two baselines with the same protocol, and then run two stations × four models × four forecast horizons in batches. Each site and forecast horizon retains the same true values, model test keys, and prediction times. Record training time, sample size, partitions, parameters and library version.
 
-## 4. 双向迁移使用共同日历切分
+## 4. Bidirectional transfer uses common calendar segmentation
 
-共同可见小时范围为 2018-10-08 13:00 至 2020-12-02 23:00。建议冻结共用的目标日历边界为 2020-02-24 23:00 与 2020-07-15 00:00，沿用已知的 Stage 2 后期测试窗口，便于与旧结果对照。两站均从共同期并满足四跨度历史预热后建模。训练、验证按共同目标期与最长跨度最早发布时点裁剪，测试目标冻结至共同末小时。主跨站表按此共同日历，另以同窗口目标站自身历史训练的 in-site 模型作参考。任一方向均禁止源站未来标签、目标站 scaler 拟合、利用目标验证或测试真值选参。源站验证与目标站测试角色固定。两方向在同一测试目标日期，各表按实际目标站解释误差。
+The common visible hours range is 2018-10-08 13:00 to 2020-12-02 23:00. It is recommended to freeze the shared target calendar boundaries as 2020-02-24 23:00 and 2020-07-15 00:00, following the known Stage 2 post-test window to facilitate comparison with old results. Both stations are modeled from the common period and meet the four-span historical warm-up. Training and verification are cut according to the common target period and the earliest forecast issue time of the longest span, and the test target is frozen to the common last hour. The main cross-site table is based on this common calendar, and the in-site model of the target site's own historical training in the same window is used as a reference. In either direction, future labeling of the source site, scaler fitting of the target site, use of target verification, or testing of true value selection parameters are prohibited. The roles of source site verification and target site testing are fixed. The two directions are tested on the same target date, and each table explains the error according to the actual target station.
 
-1. **目标站历史可用的迁移。** Caltech→JPL、JPL→Caltech 各遍历四模型和四时域。Ridge、RF、GBR 仅用源站训练/验证并冻结，预测时把输入替换成目标站截至 o 的历史计数与日历，单位保持会话/小时。Seasonal Naive 直接用目标站历史，其无需源站拟合的本地历史参照性质应注明。以同一目标和信息可用性对照同站训练版本，可计算迁移造成的误差差值。
-2. **严格 zero-shot 补充实验。** 输入仅含已知目标日历。源站训练与验证整个流程不接触目标站历史，结果计算阶段才读目标标签。Ridge、RF、GBR 用源站日历特征重训。原 Seasonal Naive 依赖目标历史，该单元留 NA。可另报告只由源站训练段固定的星期×小时均值作为季节档案参照，空格回退到源站对应小时均值，再回退到源站全局均值。该参照单列，不沿用 Seasonal Naive 名称。两组结果独立呈现。冻结共同日历协议后保持匹配的测试键。
-3. **验收。** 测试期间每个模型只拥有协议允许的历史。故意扰动目标站历史时，严格 zero-shot 预测应保持不变。校验源站所有参与拟合与选参的标签在第一条目标预测发布前已经结束，检查双向小时键、标签范围、配置和来源。
+1. **Transfer of target site history available.** Caltech→JPL, JPL→Caltech each traverse four models and four forecast horizons. Ridge, RF, and GBR only use the source site for training/verification and freeze it. When predicting, replace the input with the historical count and calendar of the target site as of o, and the unit is maintained per session/hour. Seasonal Naive directly uses the target site history, and its local history reference properties that do not require source site fitting should be noted. By comparing the training version on the same site with the same goal and information availability, the error difference caused by transfer can be calculated.
+2. **Strict zero-shot supplementary experiment.** Input contains only known target calendars. The entire process of source site training and verification does not touch the history of the target site, and the target tag is only read during the result calculation stage. Ridge, RF, and GBR are retrained using source station calendar features. The original Seasonal Naive relies on target history, so this unit remains NA. You can also report only the weekly × hourly average fixed by the source station training period as a seasonal file reference. The space will fall back to the corresponding hourly average at the source site, and then fall back to the global mean at the source site. This reference is a single column and does not inherit the Seasonal Naive name. The two sets of results are presented independently. Keep matching test keys after freezing a common calendar agreement.
+3. **Acceptance.** Each model only has the history allowed by the protocol during testing. Strict zero-shot predictions should remain unchanged when the target station history is deliberately perturbed. Verify that all tags participating in fitting and parameter selection at the source site have ended before the first target prediction is released, and check the two-way hour key, tag range, configuration and source.
 
-## 5. 分析与最终交付
+## 5. Analysis and reporting
 
-- 每个条件报告 MAE、RMSE、R²、样本数、平均实际/预测、负预测比例及预测方案。R² 按 `1 − SSE/SST` 计算，常数目标或不足两个样本记 NA，允许负 R²。统一以每小时会话数作为 MAE、RMSE 单位。相同目标小时下报告相对 Seasonal Naive 的误差变化，分母为零时记 NA。跨站绝对误差结合站点需求水平和站内参照解读。
-- 主实验保留零值。按月、零/非零和事后长零内外提供诊断，给出样本数和原口径指标。两站用共同日期对比分布、零比例、日内曲线与变化。报告各跨度性能、目标站与方向差异、过预测、Seasonal Naive 是否领先以及可能的解释。若提供误差区间，采用按天或周的时间块配对重采样，保持模型预测与目标成对。已有快照无法单独支持运营原因的推断。
-- 布局为 `README.md`、`requirements.txt`、`run_all.py`、`config/`、`src/`、`data/processed/`、`experiments/01_baseline_and_ridge/` 至 `04_cross_site/`、`results/metrics/`、`results/tables/`、`results/figures/`、`reports/`、`logs/`。实验目录存配置或运行说明，统一结果目录存带 `run_id` 的逐行预测、验证表、指标表和图。图至少覆盖误差随跨度、双向迁移与两站分布变化。
-- 编制中文和英文研究摘要，交付数据定义、实验口径、真实指标、已知不确定性和复现命令。固定经过实跑验证的依赖、种子和输出清单。核对所有实验键完整、指标可以仅用预测和真实值重算、历史阶段结果仍能复现。第一批可执行工作依次为质量与回归基准、Direct 共用索引、一小时树模型、全部时域、双向迁移和分析定稿。
+- Reports MAE, RMSE, R², number of samples, average actual/forecast, proportion of negative forecasts, and forecast scenarios per condition. R² is calculated according to `1 − SSE/SST`, a constant target or less than two samples is recorded as NA, and negative R² is allowed. The number of sessions per hour is uniformly used as the unit of MAE and RMSE. The error change relative to Seasonal Naive is reported for the same target hour, and NA is recorded when the denominator is zero. The cross-site absolute error is interpreted based on the site demand level and the intra-site reference.
+- The main experiment retains zero values. Diagnostics are provided by month, zero/non-zero, and post-hoc long zero and outside, and the number of samples and original definition indicators are given. The two stations use the same date to compare distribution, zero ratio, intraday curves and changes. Reports span-by-span performance, target station and direction differences, overpredictions, whether Seasonal Naive is ahead, and possible explanations. If an error interval is provided, use paired resampling in time blocks of days or weeks to keep model predictions paired with the target. Existing snapshots cannot support inference of operational reasons alone.
+- The layout is `README.md`, `requirements.txt`, `run_all.py`, `config/`, `src/`, `data/processed/`, `experiments/01_baseline_and_ridge/` to `04_cross_site/`, `results/metrics/`, `results/tables/`, `results/figures/`, `reports/`, `logs/`. The experiment directory stores configuration or operation instructions, and the unified results directory stores row-by-row predictions, verification tables, indicator tables and graphs with `run_id`. The graph at least covers the variation of error with span, bidirectional transfer and two-station distribution.
+- Prepare research abstracts in English, and deliver data definitions, experimental definitions, true indicators, known uncertainties, and replication commands. Fixed dependency, seed, and output lists that have been tested in real-time. Verify that all experimental keys are complete, indicators can be recalculated using only predictions and real values, and historical stage results can still be reproduced. The first batch of executable work is the quality and regression benchmark, Direct shared index, one-hour tree model, full forecast horizon, bidirectional transfer and analysis finalization.
 
-[审查报告](00_stage2_audit.md) · [数据复用决策](00_data_reuse_decision.md)
+[Review Report](00_stage2_audit.md) · [Data Reuse Decision](00_data_reuse_decision.md)

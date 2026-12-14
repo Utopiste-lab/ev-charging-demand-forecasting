@@ -1,45 +1,45 @@
-# Stage 2 数据复用决策
+# Stage 2 data reuse decision
 
-**选择 Option B（Reuse After Fixing）。** 两站的会话与小时计数均覆盖本地静态快照内的全部已列记录，可以直接作为 Stage 3 的只读输入。修复集中在 Stage 3 的来源与时间元数据、预测特征、切分和评分。当前没有证据要求改写会话起点或小时计数。Option C 的有限抽查已在本次审查中完成。
+**Select Option B (Reuse After Fixing).** The session and hour counts of both sites cover all listed records in the local static snapshot and can be directly used as read-only input for Stage 3. Fixes focus on Stage 3 source and time metadata, predictive features, slicing and scoring. There is currently no evidence requiring rewriting of session starting points or hour counts. Limited spot checks of Option C have been completed for this review.
 
-## 可以复用的产出
+## Reusable output
 
-| 问题 | 决定及依据 |
+| Question | Decision and basis |
 |---|---|
-| Caltech 是否完整 | 是，按本地静态快照口径。31,860 个唯一源文件、31,860 行会话、22,728 个连续目标小时。首小时 2018-05-01 00:00，末小时 2020-12-02 23:00。 |
-| JPL 是否完整 | **是，已经存在可直接读取的 JPL 小时数据。** 同一份 `member2_outputs/hourly_counts.csv` 中 `site=JPL` 有 18,875 个连续小时，从 2018-10-08 13:00 到 2020-12-02 23:00，合计 27,723。会话表可逐小时完全复现，无缺站重建。 |
-| 是否表示现场覆盖完整 | 两站仅证实已记录静态快照与连续网格。快照之前的过滤、采集遗漏、站点运营和首尾小时覆盖需要独立资料。 |
-| 直接复用 | `member1_outputs/session_start_times.csv` 及两份会话汇总、`member2_outputs/hourly_counts.csv` 与汇总。引用顶层文件，内部 `inputs` 副本逐字节相同。长零表用于事后质量报告。 |
-| 可复用的代码和结果 | 复用 `audit_inputs` 的验证逻辑、`scores` 中的 MAE/RMSE 公式、固定日历类别、Ridge Pipeline 和一小时 Seasonal Naive。保留原 Caltech 预测、划分和指标作回归基准。多时域改写需求特征索引，跨站重建共同切分。 |
-| 是否有可复用特征或切分文件 | 无独立的特征表或逐行 train/validation/test 清单。Caltech 一小时边界可由 JSON、保存的测试键与脚本恢复。Stage 3 从小时表按冻结配置派生特征及切分。 |
+| Is Caltech complete? | Yes, according to the local static snapshot definition. 31,860 unique source files, 31,860 line sessions, 22,728 continuous target hours. The first hour is 2018-05-01 00:00, and the last hour is 2020-12-02 23:00. |
+| Is JPL complete | **Yes, there is already JPL hourly data that can be read directly.** In the same `member2_outputs/hourly_counts.csv`, `site=JPL` has 18,875 consecutive hours, from 2018-10-08 13:00 to 2020-12-02 23:00, totaling 27,723. Session tables are fully reproducible hour by hour, with complete site rebuilds. |
+| Does it mean that the site coverage is complete | The two stations only confirmed that static snapshots and continuous grids have been recorded. Separate data is required for pre-snapshot filtering, acquisition omissions, site operations, and first and last hour coverage. |
+| Direct reuse | `member1_outputs/session_start_times.csv` and two session summaries, `member2_outputs/hourly_counts.csv` and summary. Referring to the top-level file, the internal `inputs` copy is byte-for-byte identical. Long zero tables are used for post-event quality reporting. |
+| Reusable code and results | Reuse validation logic from `audit_inputs`, MAE/RMSE formulas from `scores`, fixed calendar categories, Ridge Pipeline, and one-hour Seasonal Naive. Original Caltech forecasts, partitions, and indicators are retained for regression baseline. Multi-forecast horizon rewrite demand feature index, cross-site reconstruction and joint segmentation. |
+| Are there reusable features or split files? | No independent feature table or line-by-line train/validation/test list. Caltech hourly boundaries can be restored from JSON, saved test keys and scripts. Stage 3 derives features and segmentation from hourly table by frozen configuration. |
 
-## Stage 3 需要生成的修订副本
+## Stage 3 data revisions
 
-1. 在 `3/data/processed/` 生成一份小型、带版本的小时视图。保留原小时键和计数，新增 `clock_basis`、边界小时和覆盖状态等最少必要字段。无外部证据的覆盖状态为 `unknown`，可同时记录是否观察到起点。单独保存来源路径、计数定义、输入 SHA-256 和证据等级。保留零值及峰值。旧的会话路径作为溯源字段保留，用配置定位指定原始根。
-2. 条件性时间修订。现有 10 个样本的遥测为 UTC，文件名无时区且遥测首条有延迟。默认继续使用两站共同的源时钟。取得可信发布者说明或带时区 `connectionTime` 的会话对账后，才版本化映射到 UTC 和 `America/Los_Angeles`。若只需明确时区或重建日历特征，重新使用现有会话名或小时数据即可。对账发现实际时间不同且确需重新分桶时，使用已确认的会话起点重算受影响窗口。
-3. 保存原一小时预测的回归对照，Stage 3 输出单列或单独版本的 `prediction_raw` 与 `prediction_nonnegative`。记录修复原因、验证结果与前后差异。多时域、跨站和 R² 使用新代码产生，原 Caltech MAE/RMSE 仅属于已知的 Stage 2 协议。
+1. Generate a small, versioned hourly view at `3/data/processed/`. Keep the original hour key and count, and add the minimum necessary fields such as `clock_basis`, boundary hour, and coverage status. The coverage status without external evidence is `unknown`, which also records whether the origin is observed. Save source paths, count definitions, input SHA-256, and evidence levels separately. Keep zero values and peak values. The old session path is retained as a traceback field, with the configuration location specifying the original root.
+2. Conditional time revision. The telemetry of the existing 10 samples is in UTC, the file names have no time zone and the first telemetry is delayed. By default, the source clock common to both stations continues to be used. Versioning is mapped to UTC and `America/Los_Angeles` only after obtaining a trusted publisher statement or session reconciliation with time zone `connectionTime`. If you only need to clarify the time zone or rebuild calendar characteristics, reuse the existing session name or hour data. When reconciliation reveals that the actual times are different and re-bucketing is necessary, the affected window will be recalculated using the confirmed session starting point.
+3. Save the regression control of the original one-hour forecast, and Stage 3 outputs a single column or separate version of `prediction_raw` and `prediction_nonnegative`. Record the reason for repair, verification results and differences before and after. Multi-forecast horizon, cross-site and R² are generated using new code, the original Caltech MAE/RMSE was only a known Stage 2 protocol.
 
-## 已完成的最小原始抽查
+## Raw-data spot checks
 
-只枚举文件名清单做全量双向对账，并流式读取下列 10 个 gzip CSV 内容。未在磁盘上解压，后续主实验所需的原始内容读取数为 **0**。每个文件位于对应的 `raw_data/caltech/California_Garage_01` 或 `raw_data/jpl/Arroyo_Garage_01`。
+Only enumerate the file name list to do full two-way reconciliation, and stream the following 10 gzip CSV contents. Not decompressed on disk, the number of raw content reads required for subsequent main experiments is **0**. Each file is located at the corresponding `raw_data/caltech/California_Garage_01` or `raw_data/jpl/Arroyo_Garage_01`.
 
-| 站点 | 文件名 | 为什么检查 |
+| Site | File Name | Why Check |
 |---|---|---|
-| Caltech | `2-39-92-442-2018-05-01T00-31-55-766923.csv.gz` | 首个归档会话，检查时间列、UTC 与正常多行遥测。 |
-| Caltech | `2-39-138-29-2020-07-19T17-09-48-236780.csv.gz` | 287 小时零区间前最后一条开始记录，检查遥测是否跨入区间。 |
-| Caltech | `2-39-131-30-2020-07-31T17-57-59-470037.csv.gz` | 287 小时零区间后的第一条开始记录，检查恢复与遥测时间差。 |
-| Caltech | `2-39-78-365-2018-12-06T06-38-14-263524.csv.gz` | 193 峰值中同设备密集文件之一，检查状态、功率与区间长度。 |
-| Caltech | `2-39-78-365-2018-12-06T06-38-19-138732.csv.gz` | 上一文件的相邻记录，检查是否时间重叠。 |
-| Caltech | `2-39-78-364-2018-09-24T22-00-32-895673.csv.gz` | 99 峰值中占比最高设备的代表文件。 |
-| Caltech | `2-39-78-364-2018-09-24T22-00-46-965841.csv.gz` | 上一文件的相邻记录，检查短事件是否重复出现。 |
-| JPL | `1-1-179-797-2018-10-08T13-01-33-541148.csv.gz` | 最早记录，验证另一站的字段与源起点和首条遥测差异。 |
-| JPL | `1-1-193-819-2020-04-08T14-43-36-029073.csv.gz` | 550 小时零区间之前的最后一个文件，检查是否仍有区间内遥测。 |
-| JPL | `1-1-193-827-2020-05-01T13-24-44-384802.csv.gz` | 550 小时零区间之后的第一个文件，检查恢复与时间对齐。 |
+| Caltech | `2-39-92-442-2018-05-01T00-31-55-766923.csv.gz` | First archive session, checking time column, UTC and normal multi-row telemetry. |
+| Caltech | `2-39-138-29-2020-07-19T17-09-48-236780.csv.gz` | The last start record before the zero interval of 287 hours, check whether the telemetry crosses the interval. |
+| Caltech | `2-39-131-30-2020-07-31T17-57-59-470037.csv.gz` | The first start record after the 287-hour zero interval, check the recovery and telemetry time difference. |
+| Caltech | `2-39-78-365-2018-12-06T06-38-14-263524.csv.gz` | 193 One of the dense files on the same equipment in Peak, checking status, power and interval length. |
+| Caltech | `2-39-78-365-2018-12-06T06-38-19-138732.csv.gz` | Adjacent records of the previous file, check if time overlaps. |
+| Caltech | `2-39-78-364-2018-09-24T22-00-32-895673.csv.gz` | 99 Representative files of devices with the highest proportion of peaks. |
+| Caltech | `2-39-78-364-2018-09-24T22-00-46-965841.csv.gz` | Adjacent records from the previous file, checking if short events are repeated. |
+| JPL | `1-1-179-797-2018-10-08T13-01-33-541148.csv.gz` | The earliest record, verifying the difference between the field of another station and the source starting point and the first telemetry. |
+| JPL | `1-1-193-819-2020-04-08T14-43-36-029073.csv.gz` | The last file before the 550-hour zero interval, checking if there is still in-interval telemetry. |
+| JPL | `1-1-193-827-2020-05-01T13-24-44-384802.csv.gz` | First file after the 550-hour zero interval, checking recovery for time alignment. |
 
-抽查支持按归档记录的会话开始计数，并发现源文件有短事件、空字段与遥测延迟。样本未用于普查异常率。更大规模解压也无法补回快照发布前已遗漏的文件，或证明长期设备在线。若后续需要确认零值成因，优先索取这两个窗口的设备/ETL 覆盖日志，或获取可对账的可信会话记录。若出现某站某窗口的确证缺失、时间解析错误或新目标定义，再考虑 Option D，并限于受影响站点、日期或设备。
+Spot checks support counting session starts by archived records and discover source files with short events, empty fields, and telemetry delays. The sample was not used for census anomaly rates. Larger decompression also cannot make up for files that were missed before the snapshot was released, or prove that the long-term device is online. If the cause of the zero value needs to be confirmed later, priority is given to requesting the device/ETL coverage logs of these two windows, or obtaining trusted session records that can be reconciled. If there is a lack of validation for a site or window, a time parsing error, or a new target definition, then consider Option D, and be limited to the affected site, date, or device.
 
-## 选择依据
+## Selection basis
 
-Option A 足以再现历史一小时结果。目标时钟、数据质量语义、多跨度特征与跨站时间切分在后续需要调整，因此整体采用 Option B。Option C 补足了本次证据，也明确了样本所能回答的问题。两站均有完整的快照派生产出，现有证据不支持 Option D。
+Option A is sufficient to reproduce historical one-hour results. The target clock, data quality semantics, multi-span features and cross-site temporal partitioning need to be adjusted later, so Option B is adopted overall. Option C supplements this evidence and clarifies the questions that the sample can answer. Both sites have complete snapshot derivation, and the available evidence does not support Option D.
 
-[审查报告](00_stage2_audit.md) · [实施方案](00_stage3_implementation_plan.md)
+[Review Report](00_stage2_audit.md) · [Implementation Plan](00_stage3_implementation_plan.md)

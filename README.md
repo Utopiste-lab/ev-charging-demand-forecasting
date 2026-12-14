@@ -10,6 +10,7 @@ The Stage 3 publication contains source code, configurations, research reports, 
 - [Stage 3 research index](3/reports/STAGE3_RESEARCH_INDEX.md)
 - [Final research report](3/reports/STAGE3_FINAL_REPORT.md)
 - [Data, provenance and reproduction levels](docs/data-and-repro.md)
+- [Session-level current anomaly detection](anomaly_detection/README.md)
 - [Historical Stage 2 results](docs/stage2-legacy.md)
 - [Publication manifest](docs/artifact-index.csv) and [local-only artifact catalogue](docs/external-artifacts.csv)
 
@@ -54,7 +55,8 @@ The checks validate publication hashes, recompute saved one-hour MAE/RMSE, and t
 README.md
 docs/             # Publication, reproduction, manifest and legacy notes
 3/                # Stage 3 code, configurations, reports, results and hourly view
-4/                # Existing partial Stage 4 upload; outside this release
+4/                # Partial Stage 4 code and configuration
+anomaly_detection/ # Session-level current anomaly screening and results
 data/             # Historical Stage 2 data
 models/           # Historical Stage 2 runner
 results/          # Historical Stage 2 results
@@ -64,6 +66,6 @@ requirements.txt  # Historical Stage 2 dependencies
 
 ## Sources, limitations and next steps
 
-Data provenance and citation entry points: [ACN Data](https://ev.caltech.edu/dataset) and [ACN-Data-Static](https://github.com/zach401/ACN-Data-Static). No new raw archives are included. Existing hourly data is preserved. Data redistribution terms and project code licensing require the relevant rights holders; no code LICENSE has been chosen by this update.
+Data provenance and citation information: [ACN Data](https://ev.caltech.edu/dataset) and [ACN-Data-Static](https://github.com/zach401/ACN-Data-Static). Raw archives are not included. Redistribution is subject to the source data terms; this repository does not currently include a code license.
 
-Further work is to verify source-clock and operating coverage metadata, evaluate additional stations and later frozen windows, publish authorized full replay assets, and separately complete Stage 4 packaging. Completed Stage 3 experiments should not be described as future work.
+Further work is to verify source-clock and operating coverage metadata, evaluate additional stations and later frozen windows, publish authorized full replay assets, and separately complete Stage 4 packaging.

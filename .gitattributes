@@ -3,3 +3,6 @@
 3/** -text whitespace=cr-at-eol
 docs/artifact-index.csv -text whitespace=cr-at-eol
 docs/external-artifacts.csv -text whitespace=cr-at-eol
+
+# Preserve archived anomaly-detection result bytes.
+anomaly_detection/** -text whitespace=cr-at-eol

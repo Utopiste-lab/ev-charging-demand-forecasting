@@ -45,7 +45,7 @@ def describe_demand(hourly, common, test_index, refit_index):
                     ("day_type", hours.timestamp.dt.dayofweek.ge(5).map({True: "weekend", False: "weekday"})),
                 ]:
                     for group, data in values.groupby(key, sort=True):
-                        out.append({**base, "group_type": grouping, "group": str(group), **statistics(data)})
+                        out.append({**base, "group_type": grouping, "group": str(group),**statistics(data)})
                 bins = pd.cut(values, [-.5, .5, 1.5, 2.5, 3.5, 4.5, 9.5, 19.5, np.inf], labels=BIN_LABELS)
                 frequencies = bins.value_counts(sort=False)
                 assert frequencies.sum() == len(values)

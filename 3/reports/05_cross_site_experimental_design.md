@@ -1,29 +1,29 @@
-# 跨站点泛化实验设计与验证
+# Cross-site generalization experiment design and verification
 
-**建议进入训练阶段。** Caltech→JPL 和 JPL→Caltech 均具备同一套按小时配对的目标、足够预热历史与经时间剔除的源站样本。本阶段完成数据和接口验证，未拟合模型，也未计算跨站预测指标。
+**It is recommended to enter the training stage.** Caltech→JPL and JPL→Caltech both have the same set of hourly paired targets, sufficient warm-up history, and time-trimmed origin samples. At this stage, data and interface verification are completed, the model is not fitted, and cross-site prediction indicators are not calculated.
 
-## 共同时间轴与边界
+## Common timeline and boundaries
 
-独立从处理后数据的两个站点索引求得共同范围 **2018-10-08 13:00:00 至 2020-12-02 23:00:00**，含首尾共 **18,875 小时**。每站全范围与共同范围均无缺失或重复时刻，小时网格连续，需求均为非负整数。Caltech 共 22,728 小时，JPL 共 18,875 小时。共同起点只被 JPL 标记为原始首小时，两站都标记共同终点为原始末小时。两个共同边界按联合标记处理。正式样本排除这些边界为目标或必要历史输入的情形。原视图保留全部值及标记。
+The common range is independently obtained from the two site indexes of the processed data **2018-10-08 13:00:00 to 2020-12-02 23:00:00**, a total of**18,875 hours** inclusive. There are no missing or repeated times in the full range and common range of each station, the hour grid is continuous, and the requirements are all non-negative integers. Caltech totaled 22,728 hours and JPL totaled 18,875 hours. The common start is marked by JPL only as the original first hour, and both stations mark the common end as the original last hour. Two common boundaries are treated as joint markers. Formal samples exclude situations where these boundaries are targets or necessary historical inputs. The original view retains all values and markers.
 
-正式测试目标为 **2020-07-15 00:00:00 至 2020-12-02 22:00:00**，每站、每方向、每跨度均为同一 **3,383 小时**，与已发布 Caltech 同站实验逐键相符。共同历史足以构造三个滞后、24 小时窗口和季节基准。第一个可用训练目标随跨度移动，最早用于构造历史的共同小时不跨越共同范围。已识别的首尾标记表示可能仅部分覆盖，站点其余小时的运营覆盖仍未知。
+The official test target is **2020-07-15 00:00:00 to 2020-12-02 22:00:00**, each station, each direction, and each horizon is the same**3,383 hours**, which is consistent with the published Caltech same-site experiment key by key. The common history is sufficient to construct three lags, 24-hour windows, and seasonal benchmarks. The first available training target moves with the span, and the earliest common hour used to construct the history does not span the common range. The identified head and tail markers indicate that there may only be partial coverage, with operational coverage for the remaining hours of the site still unknown.
 
-## 双向时间切分
+## Bidirectional temporal partitioning
 
-下表时间均为目标小时起点，末小时包含在区间内。训练和验证来自箭头左侧，测试来自右侧。继承验证起点 2020-02-24 23:00 与测试起点 2020-07-15 00:00，各方向使用相同日历。发布时点按目标小时减 h−1 小时。源站训练标签须在第一个验证发布时点前或同刻可用，源站选参和最终拟合标签须在第一个目标测试发布时点前或同刻可用。
+The times in the table below are the starting point of the target hour, and the last hour is included in the interval. Training and validation come from the left side of the arrow, testing comes from the right side. Inherit the verification starting point 2020-02-24 23:00 and the testing starting point 2020-07-15 00:00, and use the same calendar in each direction. When publishing, tap the target hour minus h−1 hour. The source station training label must be available before or at the same time as the first verification release time, and the source site parameter selection and final fitting labels must be available before or at the same time as the first target test release time.
 
-| 方向 | h | 源站训练 | 源站验证 | 目标站测试 |
+| Direction | h | Source site training | Source site verification | Target site test |
 |---|---:|---|---|---|
-| Caltech->JPL | 1 | 2018-10-15 14:00:00 至 2020-02-24 22:00:00（11,937） | 2020-02-24 23:00:00 至 2020-07-14 23:00:00（3,385） | 2020-07-15 00:00:00 至 2020-12-02 22:00:00（3,383） |
-| JPL->Caltech | 1 | 2018-10-15 14:00:00 至 2020-02-24 22:00:00（11,937） | 2020-02-24 23:00:00 至 2020-07-14 23:00:00（3,385） | 2020-07-15 00:00:00 至 2020-12-02 22:00:00（3,383） |
-| Caltech->JPL | 3 | 2018-10-15 16:00:00 至 2020-02-24 20:00:00（11,933） | 2020-02-24 23:00:00 至 2020-07-14 21:00:00（3,383） | 2020-07-15 00:00:00 至 2020-12-02 22:00:00（3,383） |
-| JPL->Caltech | 3 | 2018-10-15 16:00:00 至 2020-02-24 20:00:00（11,933） | 2020-02-24 23:00:00 至 2020-07-14 21:00:00（3,383） | 2020-07-15 00:00:00 至 2020-12-02 22:00:00（3,383） |
-| Caltech->JPL | 6 | 2018-10-15 19:00:00 至 2020-02-24 17:00:00（11,927） | 2020-02-24 23:00:00 至 2020-07-14 18:00:00（3,380） | 2020-07-15 00:00:00 至 2020-12-02 22:00:00（3,383） |
-| JPL->Caltech | 6 | 2018-10-15 19:00:00 至 2020-02-24 17:00:00（11,927） | 2020-02-24 23:00:00 至 2020-07-14 18:00:00（3,380） | 2020-07-15 00:00:00 至 2020-12-02 22:00:00（3,383） |
-| Caltech->JPL | 24 | 2018-10-16 13:00:00 至 2020-02-23 23:00:00（11,891） | 2020-02-24 23:00:00 至 2020-07-14 00:00:00（3,362） | 2020-07-15 00:00:00 至 2020-12-02 22:00:00（3,383） |
-| JPL->Caltech | 24 | 2018-10-16 13:00:00 至 2020-02-23 23:00:00（11,891） | 2020-02-24 23:00:00 至 2020-07-14 00:00:00（3,362） | 2020-07-15 00:00:00 至 2020-12-02 22:00:00（3,383） |
+| Caltech->JPL | 1 | 2018-10-15 14:00:00 to 2020-02-24 22:00:00 (11,937) | 2020-02-24 23:00:00 to 2020-07-14 23:00:00 (3,385) | 2020-07-15 00:00:00 to 2020-12-02 22:00:00 (3,383) |
+| JPL->Caltech | 1 | 2018-10-15 14:00:00 to 2020-02-24 22:00:00 (11,937) | 2020-02-24 23:00:00 to 2020-07-14 23:00:00 (3,385) | 2020-07-15 00:00:00 to 2020-12-02 22:00:00 (3,383) |
+| Caltech->JPL | 3 | 2018-10-15 16:00:00 to 2020-02-24 20:00:00 (11,933) | 2020-02-24 23:00:00 to 2020-07-14 21:00:00 (3,383) | 2020-07-15 00:00:00 to 2020-12-02 22:00:00 (3,383) |
+| JPL->Caltech | 3 | 2018-10-15 16:00:00 to 2020-02-24 20:00:00 (11,933) | 2020-02-24 23:00:00 to 2020-07-14 21:00:00 (3,383) | 2020-07-15 00:00:00 to 2020-12-02 22:00:00 (3,383) |
+| Caltech->JPL | 6 | 2018-10-15 19:00:00 to 2020-02-24 17:00:00 (11,927) | 2020-02-24 23:00:00 to 2020-07-14 18:00:00 (3,380) | 2020-07-15 00:00:00 to 2020-12-02 22:00:00 (3,383) |
+| JPL->Caltech | 6 | 2018-10-15 19:00:00 to 2020-02-24 17:00:00 (11,927) | 2020-02-24 23:00:00 to 2020-07-14 18:00:00 (3,380) | 2020-07-15 00:00:00 to 2020-12-02 22:00:00 (3,383) |
+| Caltech->JPL | 24 | 2018-10-16 13:00:00 to 2020-02-23 23:00:00 (11,891) | 2020-02-24 23:00:00 to 2020-07-14 00:00:00 (3,362) | 2020-07-15 00:00:00 to 2020-12-02 22:00:00 (3,383) |
+| JPL->Caltech | 24 | 2018-10-16 13:00:00 to 2020-02-23 23:00:00 (11,891) | 2020-02-24 23:00:00 to 2020-07-14 00:00:00 (3,362) | 2020-07-15 00:00:00 to 2020-12-02 22:00:00 (3,383) |
 
-| 方向 | h | 源站最终拟合 | 分界剔除 训练 / 验证 | 最后拟合标签可用时点 | 首次目标测试发布 | 最终时间戳哈希前缀 |
+| Direction | h | Source station final fitting | Boundary elimination training/validation | Last fitting label available time point | First target test release | Final timestamp hash prefix |
 |---|---:|---:|---:|---|---|---|
 | Caltech->JPL | 1 | 15,322 | 0 / 0 | 2020-07-15 00:00:00 | 2020-07-15 00:00:00 | ad4e0cbd369f |
 | JPL->Caltech | 1 | 15,322 | 0 / 0 | 2020-07-15 00:00:00 | 2020-07-15 00:00:00 | ad4e0cbd369f |
@@ -34,21 +34,21 @@
 | Caltech->JPL | 24 | 15,253 | 23 / 23 | 2020-07-14 01:00:00 | 2020-07-14 01:00:00 | 5fa653f4d1be |
 | JPL->Caltech | 24 | 15,253 | 23 / 23 | 2020-07-14 01:00:00 | 2020-07-14 01:00:00 | 5fa653f4d1be |
 
-每个计划只构造一份源站最终拟合样本，供 Ridge、Random Forest 和 Gradient Boosting 共用。完整哈希按有序时间戳每行一个 ISO 字符串计算，保存在切分表的 `final_refit` 行。Caltech 既有同站实验的最终拟合样本为 19,175、19,169、19,160、19,106，因拥有更早历史而比跨站共同期长。若后续量化迁移代价，应在同一共同训练窗口另拟合目标站自身参照，再按相同目标比较。原 Caltech 已发布分数可提供背景。
+Each plan only constructs one final fitting sample of the source site, which is shared by Ridge, Random Forest and Gradient Boosting. The full hash is calculated with one ISO string per row of ordered timestamps and is stored in row `final_refit` of the shard table. The final fitted samples for Caltech's existing same-site experiments are 19,175, 19,169, 19,160, 19,106, which are longer than the cross-site co-period due to their earlier history. If the transfer cost is subsequently quantified, the target station's own reference should be fitted in the same common training window, and then compared with the same target. Original Caltech published scores provide context.
 
-## 特征、隔离和模型方案
+## Features, isolation and model schemes
 
-- 使用已有 34 列和既有缺失处理。4 列需求历史分别取 y(t)、y(t−23)、y(t−167) 与截至 t 的过去 24 小时均值。30 列目标小时的源时钟日历由已知时间索引生成。两个站点的字段及顺序、类型和定义一致，可用行无缺失，不使用站点 ID。
-- 源站单独提供训练、验证与最终拟合的 X 和 y。目标站预测入口只接收特征、发布时间和独立季节基准。预测当前目标时，只有在发布时已完成且已到达的目标站需求参与历史特征。滚动起点允许较早测试观测用于之后的预测；固定起点会在同一个截止点冻结历史。本方案为使用目标历史的跨站迁移。无目标历史的严格 zero-shot 需要另设仅含可提前获知输入的协议。
-- 目标站 Seasonal Naive 使用 y_target(t+h−24)。1/3/6/24h 的参考分别为目标站 t−23、t−21、t−18、t。方向改变时同步更换基准历史来源。
-- 下一阶段可复用正式统一流水线中的候选选择和重新拟合组件，使用既有参数候选和相同种子。所有学习模型仅以源站验证 MAE 选参，最终只在已释放的源站训练加验证上重拟合。Ridge 的 StandardScaler 从相应源站拟合样本学习，并冻结后用于转换目标特征。树模型沿用原始单位。当前不增加新归一化，任何目标站测试统计均不得用于缩放、选特征、调参或校准。
-- 候选选定和最终拟合后，冻结模型、目标键和预测，再连接目标真值，使用 `src/evaluation.py` 计算 MAE、RMSE、R²。交付 2 方向 × 4 提前量 × 4 模型的 32 个主组合，负预测的非负截断作次要变体。逐模型记录实际拟合键并比对本审查的 SHA-256。对目标历史基准使用相同目标键。
+- Use existing 34 columns and existing missing handling. The four columns of demand history take y(t), y(t−23), y(t−167) and the average value of the past 24 hours as of t respectively. A 30-column source clock calendar of target hours generated from a known time index. The fields and order, types and definitions of the two sites are consistent, there are no missing available rows, and site IDs are not used.
+- The source station provides X and y for training, validation and final fitting separately. The target station prediction portal only receives feature, release time, and independent seasonal benchmarks. When predicting the current target, only the target station requirements that have been completed and reached at the time of release participate in the historical features. A rolling starting point allows earlier test observations to be used for later predictions; a fixed starting point freezes history at the same cutoff point. This solution is a cross-site transfer using target history. Strict zero-shot without target history requires a separate protocol with only inputs known in advance.
+- Target station Seasonal Naive uses y_target(t+h−24). The references of 1/3/6/24h are target stations t−23, t−21, t−18, t respectively. Synchronously replace the reference history source when the direction changes.
+- The next stage can reuse the candidate selection and refitting components from the formal unified pipeline, using existing parameter candidates and the same seeds. All learning models only use the source site to verify MAE parameters, and are finally refitted only on the released source site for training and verification. Ridge's StandardScaler learns from the corresponding source station fitting samples and freezes them for transforming target features. The tree model retains the original units. No new normalization is currently added, and any target station test statistics may not be used for scaling, feature selection, parameter adjustment, or calibration.
+- After candidate selection and final fit, freeze the model, target keys and predictions before concatenating the target ground truth and use `src/evaluation.py` to calculate MAE, RMSE, R². Delivering 32 primary combinations of a 2 direction × 4 lead × 4 model, with non-nonnegative clipping of negative predictions as the secondary variant. Actual fit keys were recorded model by model and compared to SHA-256 for this review. Use the same target key for the target historical baseline.
 
-## 两站记录分布
+## Record distribution between two stations
 
-标准差采用样本定义。分位数使用线性插值，完整 CSV 另含 P10/P25/P50/P75/P90、每小时和每星期分组、周末分组及计数区间频率。共同归档描述含边界原始行，正式测试和 1h 拟合统计按可用键。描述性测试统计仅用于记录分布，未反馈至模型设计或归一化。
+Standard deviation is defined using the sample. Quantiles use linear interpolation, and the full CSV also includes P10/P25/P50/P75/P90, hourly and weekly groupings, weekend groupings, and count interval frequencies. Commonly archived descriptions containing bounded raw rows, formal tests and 1h fit statistics by available key. Descriptive test statistics are used only to record distributions and do not feed back into model design or normalization.
 
-| 口径 | 站点 | 小时 | 均值 | 中位数 | 标准差 | 最大值 | 零值 | 正值 | P95 / P99 |
+| Scope | Site | Hourly | Mean | Median | Standard Deviation | Maximum | Zero Value | Positive Value | P95 / P99 |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
 | full_archive | Caltech | 22,728 | 1.4018 | 0 | 3.1461 | 193 | 58.87% | 41.13% | 7 / 13 |
 | full_archive | JPL | 18,875 | 1.4688 | 0 | 4.0737 | 35 | 66.62% | 33.38% | 6 / 24 |
@@ -59,18 +59,18 @@
 | test_targets | Caltech | 3,383 | 0.1779 | 0 | 0.5369 | 10 | 86.85% | 13.15% | 1 / 2 |
 | test_targets | JPL | 3,383 | 0.7455 | 0 | 1.4884 | 11 | 69.79% | 30.21% | 4 / 7 |
 
-共同归档内，JPL 均值比 Caltech 高（1.4688 对 1.0144），零值比例也更高（66.62% 对 65.85%）。这表明只看平均值会遗漏分布差异。共同测试期的均值为 JPL 0.7455、Caltech 0.1779，零值比例分别为 69.79% 和 86.85%。最大值、分位数和标准差提供不同的量级信息。高峰和长零时段均保留，来源与真实运营状态无法由这些统计确认。
+Within the common filing, JPL has a higher mean than Caltech (1.4688 vs. 1.0144) and a higher proportion of zero values (66.62% vs. 65.85%). This suggests that looking only at averages misses distributional differences. The average values for the common test period are 0.7455 for JPL and 0.1779 for Caltech, and the proportions of zero values are 69.79% and 86.85% respectively. Maximum, quantile, and standard deviation provide different magnitude information. Both peak and long zero periods are retained, and the source and true operating status cannot be confirmed by these statistics.
 
-| 范围 | 站点 | 源时钟日内均值最高 | 星期均值最高 | 工作日均值 | 周末均值 |
+| Scope | Site | Source clock highest daily average | highest weekly average | weekday average | weekend average |
 |---|---|---|---|---:|---:|
-| common_archive | Caltech | 16:00 (4.276) | 四 (1.305) | 1.236 | 0.459 |
-| common_archive | JPL | 14:00 (9.457) | 二 (2.159) | 1.995 | 0.147 |
-| test_targets | Caltech | 23:00 (0.429) | 二 (0.198) | 0.187 | 0.154 |
-| test_targets | JPL | 13:00 (2.922) | 三 (1.133) | 1.010 | 0.078 |
+| common_archive | Caltech | 16:00 (4.276) | Four (1.305) | 1.236 | 0.459 |
+| common_archive | JPL | 14:00 (9.457) | Two (2.159) | 1.995 | 0.147 |
+| test_targets | Caltech | 23:00 (0.429) | Two (0.198) | 0.187 | 0.154 |
+| test_targets | JPL | 13:00 (2.922) | Three (1.133) | 1.010 | 0.078 |
 
-历史输入也可能偏移。下表展示 1h 的需求滞后和滚动均值示例，对应各方向的源站最终拟合输入和目标站测试输入。完整表覆盖四个历史特征、四个跨度、双向和两种样本角色。此对照同时改变站点与时间，不能把全部差异归因于站点。上面的共同归档和匹配测试窗口可辅助分辨。
+Historical input may also be offset. The table below shows an example of 1h demand lag and rolling mean, corresponding to the final fitting input of the source station and the test input of the target station in each direction. The full table covers four historical characteristics, four horizons, two-way, and two sample roles. This comparison varied both site and time, and the entire difference cannot be attributed to site. The common filing and matching test windows above can aid in this determination.
 
-| 方向 | 角色 | 站点 | 特征 | 均值 | 标准差 | 零值 |
+| Direction | Role | Site | Features | Mean | Standard Deviation | Zero Value |
 |---|---|---|---|---:|---:|---:|
 | Caltech->JPL | historical_source_refit | Caltech | lag_1 | 1.1695 | 2.8342 | 61.67% |
 | Caltech->JPL | historical_source_refit | Caltech | rolling_mean_24 | 1.1713 | 0.9624 | 9.17% |
@@ -81,24 +81,24 @@
 | JPL->Caltech | historical_target_test | Caltech | lag_1 | 0.1779 | 0.5369 | 86.85% |
 | JPL->Caltech | historical_target_test | Caltech | rolling_mean_24 | 0.1773 | 0.1482 | 17.09% |
 
-## 自动化验证
+## Automated verification
 
-| 测试 | 核验内容 | 通过计划 |
+| Test | Verify content | Pass plan |
 |---|---|---:|
-| A | 扰动目标站所有当前测试标签，来源站三套拟合输入逐行不变。 | 8/8 |
-| B | 逐行核对目标站滞后和滚动窗的取值及完成时间，并对代表起点执行未来扰动及标签扰动。 | 8/8 |
-| C | 核实训练、验证标签的发布时间约束和各跨度剔除数量。 | 8/8 |
-| D | 两方向和正式同站 1/3/6/24h 测试日历逐键相同。 | 8/8 |
-| E | 拟合数据结构仅接收源站的监督输入，逐行核对标签和特征的来源。尚未调用估计器。 | 8/8 |
-| F | 逐目标核对基准为目标站前一日记录，并验证两站参考实际存在差异。 | 8/8 |
-| G | 两站完全一致的 34 列 schema、类型和日历定义，无站点 ID 或非有限输入。 | 8/8 |
+| A | Perturbs all current test labels of the target station, and the three sets of fitting inputs of the source station remain unchanged line by line. | 8/8 |
+| B | Check the values and completion times of the target station lag and rolling window line by line, and perform future perturbations and label perturbations on the representative starting point. | 8/8 |
+| C | Verify the release time constraints of training and validation labels and the number of eliminations in each horizon. | 8/8 |
+| D | Both directions and the official station 1/3/6/24h test calendar are the same key by key. | 8/8 |
+| E | The fitting data structure only receives supervised input from the source site, and checks the source of labels and features line by line. The estimator has not been called yet. | 8/8 |
+| F | The baseline for target-by-target verification is the record of the previous day at the target station, and it is verified that there are actual differences in the references between the two stations. | 8/8 |
+| G | Exactly identical 34-column schema, type, and calendar definitions for both sites, no site ID or non-limited input. | 8/8 |
 
-验证共 56 项。A 和 E 证明准备阶段的数据路由与隔离，实际训练阶段仍须记录估计器收到的样本并重新执行约束。逐计划证据、特征偏移和切分哈希随 CSV 交付。运行方法如下。
+A total of 56 items were verified. A and E demonstrate data routing and isolation in the preparation phase, the actual training phase still has to record the samples received by the estimator and re-enforce the constraints. Plan-by-plan evidence, feature offsets, and split hashes are delivered with CSV. Here's how to run it.
 
 ```powershell
 python -B experiments/05_cross_site_audit/audit_common_window.py --verify
 ```
 
-## 未解决事项
+## Unresolved matters
 
-两站仍使用 `source_clock`，时区和运营覆盖未知。源时钟标签相同无法证明处于同一当地时间，日历特征迁移可能受未识别的时钟差异影响。每小时标签表示归档记录的会话开始数。滚动预测假设上一完成小时的计数已在发布时到达；若发现上报延迟，需重新验证两个站点的特征与标签可用时间，包括 24h Seasonal Naive 恰在发布时可用的参考。分布差异可能影响迁移表现，实际泛化性能需要训练和留出评估确认。
+Both stations still use `source_clock`, and the time zone and operational coverage are unknown. Identical source clock labels cannot prove being at the same local time, and calendar feature transfer may be affected by unidentified clock differences. The hourly tag represents the number of session starts for archived records. The rolling forecast assumes that the last completed hour's count has arrived at the time of publication; if reporting delays are discovered, feature and tag availability times for both sites need to be re-validated, including a reference to 24h Seasonal Naive being available at the time of publication. Distribution differences may affect transfer performance, and actual generalization performance requires training and set aside evaluation for confirmation.
