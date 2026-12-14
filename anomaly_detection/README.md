@@ -16,11 +16,11 @@ This experiment screens the first 10 minutes of charging-session current for rec
 Run from the repository root in the existing experiment environment:
 
 ```powershell
-& '4/experiments/04_self_supervised_benchmark/.venv_cuda/Scripts/python.exe' -B -X utf8 'anomaly_detection/run_experiment.py'
-& '4/experiments/04_self_supervised_benchmark/.venv_cuda/Scripts/python.exe' -B -X utf8 'anomaly_detection/run_budget_analysis.py'
+& 'session_modeling/experiments/04_self_supervised_benchmark/.venv_cuda/Scripts/python.exe' -B -X utf8 'anomaly_detection/run_experiment.py'
+& 'session_modeling/experiments/04_self_supervised_benchmark/.venv_cuda/Scripts/python.exe' -B -X utf8 'anomaly_detection/run_budget_analysis.py'
 ```
 
-The scripts require Python 3.12, NumPy, pandas, SciPy, scikit-learn, Matplotlib, PyYAML, and PyTorch, together with the strict-prefix caches, pretraining configuration, and frozen models from `4/`. These supporting assets are not all included in this repository. If archived embeddings cannot be reproduced at the current numerical precision, the scripts recompute embeddings for the same records using the frozen weights, so that original and perturbed inputs share the same inference precision. See the experiment manifest for the environment, cohort hashes, and model-file hashes.
+The scripts require Python 3.12, NumPy, pandas, SciPy, scikit-learn, Matplotlib, PyYAML, and PyTorch, together with the strict-prefix caches, pretraining configuration, and frozen models from `session_modeling/`. These supporting assets are not all included in this repository. If archived embeddings cannot be reproduced at the current numerical precision, the scripts recompute embeddings for the same records using the frozen weights, so that original and perturbed inputs share the same inference precision. See the experiment manifest for the environment, cohort hashes, and model-file hashes.
 
 ## Results
 

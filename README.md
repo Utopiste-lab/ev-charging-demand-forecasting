@@ -6,9 +6,9 @@ The Stage 3 publication contains source code, configurations, research reports, 
 
 ## Start here
 
-- [Stage 3 running and verification instructions](3/README.md)
-- [Stage 3 research index](3/reports/STAGE3_RESEARCH_INDEX.md)
-- [Final research report](3/reports/STAGE3_FINAL_REPORT.md)
+- [Stage 3 running and verification instructions](hourly_forecasting/README.md)
+- [Stage 3 research index](hourly_forecasting/reports/STAGE3_RESEARCH_INDEX.md)
+- [Final research report](hourly_forecasting/reports/STAGE3_FINAL_REPORT.md)
 - [Data, provenance and reproduction levels](docs/data-and-repro.md)
 - [Session-level current anomaly detection](anomaly_detection/README.md)
 - [Historical Stage 2 results](docs/stage2-legacy.md)
@@ -26,14 +26,14 @@ The official fixed test contains **3,383 target hours**, from 2020-07-15 00:00 t
 
 | Setting | Result | Evidence |
 |---|---|---|
-| Caltech overall MAE | Constant Zero 0.177949 versus Seasonal Naive 0.278155; constant-zero positive recall is 0% | [Demand-group metrics](3/results/metrics/stage3_final/constant_zero_vs_seasonal_naive.csv) |
-| Official Caltech 1h learned models | Raw Gradient Boosting RMSE 0.568010; raw Ridge RMSE 0.814958. Rankings depend on the loss | [Unified comparison](3/results/metrics/tree_models_1h_comparison.csv) |
-| Bidirectional transfer | Original raw models worsen in MAE in 8/12 Caltech→JPL settings and 12/12 JPL→Caltech settings | [Transfer report](3/reports/06_cross_site_analysis.md) |
-| Caltech probability intervals | Overall coverage 93.76%–95.48%, positive-demand coverage only 52.58%–65.62% in the primary fixed-window experiment | [Probability report](3/reports/09_probabilistic_forecasting.md) |
+| Caltech overall MAE | Constant Zero 0.177949 versus Seasonal Naive 0.278155; constant-zero positive recall is 0% | [Demand-group metrics](hourly_forecasting/results/metrics/stage3_final/constant_zero_vs_seasonal_naive.csv) |
+| Official Caltech 1h learned models | Raw Gradient Boosting RMSE 0.568010; raw Ridge RMSE 0.814958. Rankings depend on the loss | [Unified comparison](hourly_forecasting/results/metrics/tree_models_1h_comparison.csv) |
+| Bidirectional transfer | Original raw models worsen in MAE in 8/12 Caltech→JPL settings and 12/12 JPL→Caltech settings | [Transfer report](hourly_forecasting/reports/06_cross_site_analysis.md) |
+| Caltech probability intervals | Overall coverage 93.76%–95.48%, positive-demand coverage only 52.58%–65.62% in the primary fixed-window experiment | [Probability report](hourly_forecasting/reports/09_probabilistic_forecasting.md) |
 
-![Unified one-hour model comparison](3/results/figures/model_comparison_1h_mae.png)
+![Unified one-hour model comparison](hourly_forecasting/results/figures/model_comparison_1h_mae.png)
 
-![Zero and positive demand groups](3/results/figures/stage3_final/constant_zero_demand_regimes.png)
+![Zero and positive demand groups](hourly_forecasting/results/figures/stage3_final/constant_zero_demand_regimes.png)
 
 These are descriptive results for the frozen stations and windows. High zero frequency, temporal shift and differing fitting windows limit broad model rankings. Complex models do not consistently outperform simple controls. Interval coverage must be inspected by demand group and time window.
 
@@ -42,9 +42,9 @@ These are descriptive results for the frozen stations and windows. High zero fre
 Use Python 3.12 and a dedicated virtual environment. From the repository root:
 
 ```sh
-python -m pip install -r 3/experiments/03_tree_models_1h/requirements.txt
-python -B -X utf8 3/verify_release.py
-python -B -X utf8 3/verify_release.py --features
+python -m pip install -r hourly_forecasting/experiments/03_tree_models_1h/requirements.txt
+python -B -X utf8 hourly_forecasting/verify_release.py
+python -B -X utf8 hourly_forecasting/verify_release.py --features
 ```
 
 The checks validate publication hashes, recompute saved one-hour MAE/RMSE, and test feature causality and release-aware boundaries. They do not overwrite published results. Full archive verification requires the additional files listed in the [reproduction guide](docs/data-and-repro.md). See [validation evidence](docs/stage3-release-validation.md) for checks performed on this release.
@@ -53,15 +53,15 @@ The checks validate publication hashes, recompute saved one-hour MAE/RMSE, and t
 
 ```text
 README.md
-docs/             # Publication, reproduction, manifest and legacy notes
-3/                # Stage 3 code, configurations, reports, results and hourly view
-4/                # Partial Stage 4 code and configuration
-anomaly_detection/ # Session-level current anomaly screening and results
-data/             # Historical Stage 2 data
-models/           # Historical Stage 2 runner
-results/          # Historical Stage 2 results
-figures/          # Historical Stage 2 figures
-requirements.txt  # Historical Stage 2 dependencies
+docs/                  # Publication, reproduction, manifest and legacy notes
+hourly_forecasting/    # Stage 3 code, configurations, reports, results and hourly view
+session_modeling/      # Partial Stage 4 code and configuration
+anomaly_detection/     # Session-level current anomaly screening and results
+data/                  # Historical Stage 2 data
+models/                # Historical Stage 2 runner
+results/               # Historical Stage 2 results
+figures/               # Historical Stage 2 figures
+requirements.txt       # Historical Stage 2 dependencies
 ```
 
 ## Sources, limitations and next steps

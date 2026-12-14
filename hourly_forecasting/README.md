@@ -11,8 +11,8 @@ Use Python 3.12 in a separate environment. From the repository root:
 ```sh
 python -m venv .venv-stage3
 # Activate .venv-stage3 for your shell, then:
-python -m pip install -r 3/experiments/03_tree_models_1h/requirements.txt
-cd 3
+python -m pip install -r hourly_forecasting/experiments/03_tree_models_1h/requirements.txt
+cd hourly_forecasting
 python -B -X utf8 verify_release.py
 python -B -X utf8 verify_release.py --features
 ```
@@ -23,7 +23,7 @@ The original `experiments/02_feature_validation/run_validation.py --check-only` 
 
 ## Retraining
 
-From `3/`, `python -B -X utf8 experiments/03_tree_models_1h/run_comparison.py --verify` trains the official models into temporary storage and checks saved artifacts. The historical verifier uses strict comparisons and figure hashes; numerical roundoff or font/backend differences can fail those checks. The published read-only score verifier uses absolute and relative tolerances of 2e-11. Do not use `--replace` on the published evidence unless intentionally creating a new research version.
+From `hourly_forecasting/`, `python -B -X utf8 experiments/03_tree_models_1h/run_comparison.py --verify` trains the official models into temporary storage and checks saved artifacts. The historical verifier uses strict comparisons and figure hashes; numerical roundoff or font/backend differences can fail those checks. The published read-only score verifier uses absolute and relative tolerances of 2e-11. Do not use `--replace` on the published evidence unless intentionally creating a new research version.
 
 ## Interpretation
 

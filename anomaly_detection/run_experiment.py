@@ -16,7 +16,7 @@ import torch
 
 OUTPUT = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(OUTPUT.parent / "4"))
+sys.path.insert(0, str(OUTPUT.parent / "session_modeling"))
 os.environ.setdefault(
     "MPLCONFIGDIR", str(Path(tempfile.gettempdir()) / "ev-charging-anomaly-matplotlib")
 )
