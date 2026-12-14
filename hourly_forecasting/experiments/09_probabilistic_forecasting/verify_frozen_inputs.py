@@ -38,7 +38,7 @@ def verify_preserved():
             st=p.stat()
             actual_raw.append({"path":p.relative_to(root).as_posix(),"bytes":st.st_size,"mtime_ns":st.st_mtime_ns})
     pd.testing.assert_frame_equal(pd.DataFrame(actual_raw),raw,check_exact=True)
-    original3 = {p.removeprefix("3/") for p in prior.loc[prior.path.str.startswith("3/"),"path"]}
+    original3 = {p.removeprefix("hourly_forecasting/") for p in prior.loc[prior.path.str.startswith("hourly_forecasting/"),"path"]}
     actual3={p.relative_to(ROOT).as_posix() for p in ROOT.rglob("*") if p.is_file()}
     introduced=actual3-original3
     assert original3.issubset(actual3)
