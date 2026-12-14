@@ -1,0 +1,37 @@
+site,category,record_id,duplicate_group_id,missing_fraction,interpolated_fraction,tcn_rank,statistics_rank,missingness_rank,local_rank,tcn_alert,statistics_alert,missingness_alert,local_alert,local_event_start_second,local_event_duration_second
+Caltech,Both signal models,4a20c74c1b89462e55cec88c,4a20c74c1b89462e55cec88c,0.025000000000000022,0.008333333333333333,1,10,171,929,True,True,False,False,245.0,60.0
+Caltech,Both signal models,0c3707ff242ed1059e43dcde,0c3707ff242ed1059e43dcde,0.008333333333333304,0.008333333333333333,2,13,1659,548,True,True,False,False,55.0,10.0
+Caltech,Both signal models,b5781d8daa23f3f8ea0b81f3,b5781d8daa23f3f8ea0b81f3,0.15000000000000002,0.13333333333333333,3,90,78,1635,True,True,True,False,30.0,60.0
+Caltech,Masked TCN only,f0c01f16e2098efcd1b6f64f,f0c01f16e2098efcd1b6f64f,0.008333333333333304,0.008333333333333333,4,106,1896,1200,True,False,False,False,200.0,60.0
+Caltech,Masked TCN only,1c1c464830009d3d06bd1768,1c1c464830009d3d06bd1768,0.0,0.0,5,135,398,1081,True,False,False,False,55.0,60.0
+Caltech,Masked TCN only,06acbea10478caa58baddaf3,06acbea10478caa58baddaf3,0.15000000000000002,0.13333333333333333,6,94,76,1835,True,False,True,False,380.0,10.0
+Caltech,Current statistics only,b2fbaef7b01d4818719c21b0,b2fbaef7b01d4818719c21b0,0.0,0.0,101,11,1209,966,False,True,False,False,240.0,60.0
+Caltech,Current statistics only,afe21d446aeec31bd9d068f5,afe21d446aeec31bd9d068f5,0.19999999999999996,0.15833333333333333,103,86,4,783,False,True,True,False,350.0,60.0
+Caltech,Current statistics only,f1b5388782bfce888894c9d7,f1b5388782bfce888894c9d7,0.0,0.0,135,89,1556,26,False,True,False,False,410.0,40.0
+Caltech,Missingness only,a291e9168865acb873cde963,a291e9168865acb873cde963,0.17500000000000004,0.0,1162,700,1,863,False,False,True,False,95.0,40.0
+Caltech,Missingness only,543e46307316d96e2c02420b,543e46307316d96e2c02420b,0.08333333333333337,0.0,203,453,2,802,False,False,True,False,75.0,60.0
+Caltech,Missingness only,bfc07b0b8d2fa1a392042973,bfc07b0b8d2fa1a392042973,0.19166666666666665,0.15833333333333333,442,648,3,1032,False,False,True,False,340.0,60.0
+Caltech,Local waveform only,051386588d8f13dce3f4d234,051386588d8f13dce3f4d234,0.0,0.0,448,255,277,1,False,False,False,True,425.0,40.0
+Caltech,Local waveform only,a95b9260a9a4590e82ab17b9,a95b9260a9a4590e82ab17b9,0.008333333333333304,0.008333333333333333,231,107,1814,2,False,False,False,True,155.0,20.0
+Caltech,Local waveform only,c0e4beb87ba6fe05a8bed6db,c0e4beb87ba6fe05a8bed6db,0.0,0.0,351,182,1293,3,False,False,False,True,545.0,20.0
+Caltech,Random non-alerts,cb7a439a4d512b4d30a18133,cb7a439a4d512b4d30a18133,0.0,0.0,230,445,1351,660,False,False,False,False,150.0,10.0
+Caltech,Random non-alerts,683f79469e889a8f20627623,683f79469e889a8f20627623,0.008333333333333304,0.008333333333333333,1110,1296,1751,1693,False,False,False,False,30.0,60.0
+Caltech,Random non-alerts,2a07642a23179afc644bb1fe,2a07642a23179afc644bb1fe,0.0,0.0,817,1020,480,772,False,False,False,False,30.0,60.0
+JPL,Both signal models,3a50529d0890425ebddae47e,3a50529d0890425ebddae47e,0.008333333333333304,0.008333333333333333,1,18,1448,5348,True,True,False,False,30.0,10.0
+JPL,Both signal models,5664171c4bf8267abbd32e08,5664171c4bf8267abbd32e08,0.0,0.0,2,13,3737,5433,True,True,False,False,30.0,10.0
+JPL,Both signal models,f9181e48fc2885fc6c1a5252,f9181e48fc2885fc6c1a5252,0.0,0.0,3,12,6305,5445,True,True,False,False,30.0,10.0
+JPL,Masked TCN only,0b3eec42d4591a971aeec081,0b3eec42d4591a971aeec081,0.01666666666666672,0.016666666666666666,13,1223,754,685,True,False,False,False,560.0,10.0
+JPL,Masked TCN only,d2751ec6265311e6df97631b,d2751ec6265311e6df97631b,0.0,0.0,16,97,5708,3718,True,False,False,False,480.0,60.0
+JPL,Masked TCN only,c6077718d0ee6a35a70cd273,c6077718d0ee6a35a70cd273,0.025000000000000022,0.025,20,228,715,4460,True,False,False,False,265.0,10.0
+JPL,Current statistics only,3c234023ddd79ca931aa2b31,3c234023ddd79ca931aa2b31,0.0,0.0,444,1,3337,1,False,True,False,True,520.0,40.0
+JPL,Current statistics only,6207dabf4198d90e4efbe04f,6207dabf4198d90e4efbe04f,0.0,0.0,399,4,3929,2371,False,True,False,False,190.0,40.0
+JPL,Current statistics only,9328c39dd05a0834855ea04f,9328c39dd05a0834855ea04f,0.008333333333333304,0.008333333333333333,472,5,1865,2382,False,True,False,False,185.0,60.0
+JPL,Missingness only,ba2f93576bd2a35e855017d5,ba2f93576bd2a35e855017d5,0.19999999999999996,0.16666666666666666,4159,3278,1,609,False,False,True,False,475.0,40.0
+JPL,Missingness only,c7e0bca815fa613bd27d68c2,c7e0bca815fa613bd27d68c2,0.19166666666666665,0.16666666666666666,2787,4768,2,1143,False,False,True,False,535.0,10.0
+JPL,Missingness only,bd915b071e37a88729c98e77,bd915b071e37a88729c98e77,0.18333333333333335,0.008333333333333333,5442,5457,3,6290,False,False,True,False,315.0,60.0
+JPL,Local waveform only,25946995d1cedddede1e9415,25946995d1cedddede1e9415,0.0,0.0,3783,438,2997,2,False,False,False,True,170.0,40.0
+JPL,Local waveform only,bcbda2b02cd9bc5fc4d2555d,bcbda2b02cd9bc5fc4d2555d,0.0,0.0,1181,358,5349,3,False,False,False,True,355.0,60.0
+JPL,Local waveform only,d5eeedf259d275e7be5bf458,d5eeedf259d275e7be5bf458,0.0,0.0,2962,1552,5763,4,False,False,False,True,485.0,20.0
+JPL,Random non-alerts,06cd25fed884c32635c15340,06cd25fed884c32635c15340,0.0,0.0,4131,5377,2525,3624,False,False,False,False,45.0,60.0
+JPL,Random non-alerts,4d76b83c18c2bfb66733a7de,4d76b83c18c2bfb66733a7de,0.06666666666666665,0.06666666666666667,3024,2621,378,228,False,False,False,False,205.0,20.0
+JPL,Random non-alerts,fb3826eeed0e7d98446272f3,fb3826eeed0e7d98446272f3,0.0,0.0,555,716,6333,1802,False,False,False,False,405.0,60.0

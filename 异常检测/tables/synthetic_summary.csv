@@ -1,0 +1,109 @@
+cohort,site,method,perturbation,severity,eligible_test_records,paired_n,original_alert_rate,synthetic_alert_rate,new_alert_rate_among_original_nonalerts,score_increased_rate
+strict_prefix,Caltech,Current statistics,Interruption,mild,1771,1000,0.004,0.005,0.001004016064257028,0.793
+strict_prefix,Caltech,Missingness only,Interruption,mild,1771,1000,0.027,0.027,0.0,0.0
+strict_prefix,Caltech,Masked TCN,Interruption,mild,1771,1000,0.003,0.002,0.0,0.674
+strict_prefix,Caltech,Local waveform,Interruption,mild,1771,1000,0.004,0.121,0.11746987951807229,0.895
+strict_prefix,Caltech,Current statistics,Interruption,strong,1771,1000,0.004,0.01,0.006024096385542169,0.907
+strict_prefix,Caltech,Missingness only,Interruption,strong,1771,1000,0.027,0.027,0.0,0.0
+strict_prefix,Caltech,Masked TCN,Interruption,strong,1771,1000,0.003,0.002,0.0,0.808
+strict_prefix,Caltech,Local waveform,Interruption,strong,1771,1000,0.004,0.33,0.3273092369477912,0.984
+strict_prefix,Caltech,Current statistics,Upward pulse,mild,1771,1000,0.004,0.004,0.0,0.807
+strict_prefix,Caltech,Missingness only,Upward pulse,mild,1771,1000,0.027,0.027,0.0,0.0
+strict_prefix,Caltech,Masked TCN,Upward pulse,mild,1771,1000,0.003,0.003,0.0,0.53
+strict_prefix,Caltech,Local waveform,Upward pulse,mild,1771,1000,0.004,0.004,0.0,0.74
+strict_prefix,Caltech,Current statistics,Upward pulse,strong,1771,1000,0.004,0.005,0.001004016064257028,0.937
+strict_prefix,Caltech,Missingness only,Upward pulse,strong,1771,1000,0.027,0.027,0.0,0.0
+strict_prefix,Caltech,Masked TCN,Upward pulse,strong,1771,1000,0.003,0.003,0.0,0.564
+strict_prefix,Caltech,Local waveform,Upward pulse,strong,1771,1000,0.004,0.004,0.0,0.857
+strict_prefix,Caltech,Current statistics,Oscillation,mild,1771,1000,0.004,0.005,0.001004016064257028,0.898
+strict_prefix,Caltech,Missingness only,Oscillation,mild,1771,1000,0.027,0.027,0.0,0.0
+strict_prefix,Caltech,Masked TCN,Oscillation,mild,1771,1000,0.003,0.002,0.0,0.556
+strict_prefix,Caltech,Local waveform,Oscillation,mild,1771,1000,0.004,0.004,0.0,0.743
+strict_prefix,Caltech,Current statistics,Oscillation,strong,1771,1000,0.004,0.009,0.0050200803212851405,0.91
+strict_prefix,Caltech,Missingness only,Oscillation,strong,1771,1000,0.027,0.027,0.0,0.0
+strict_prefix,Caltech,Masked TCN,Oscillation,strong,1771,1000,0.003,0.002,0.0,0.667
+strict_prefix,Caltech,Local waveform,Oscillation,strong,1771,1000,0.004,0.026,0.02208835341365462,0.858
+matched_h10,Caltech,Current statistics,Interruption,mild,1719,1000,0.002,0.002,0.0,0.749
+matched_h10,Caltech,Missingness only,Interruption,mild,1719,1000,0.021,0.021,0.0,0.0
+matched_h10,Caltech,Masked TCN,Interruption,mild,1719,1000,0.004,0.004,0.0,0.662
+matched_h10,Caltech,Forecast TCN,Interruption,mild,1719,1000,0.003,0.003,0.0,0.753
+matched_h10,Caltech,Local waveform,Interruption,mild,1719,1000,0.003,0.093,0.09027081243731194,0.887
+matched_h10,Caltech,Current statistics,Interruption,strong,1719,1000,0.002,0.005,0.003006012024048096,0.931
+matched_h10,Caltech,Missingness only,Interruption,strong,1719,1000,0.021,0.021,0.0,0.0
+matched_h10,Caltech,Masked TCN,Interruption,strong,1719,1000,0.004,0.004,0.0,0.804
+matched_h10,Caltech,Forecast TCN,Interruption,strong,1719,1000,0.003,0.003,0.0,0.821
+matched_h10,Caltech,Local waveform,Interruption,strong,1719,1000,0.003,0.314,0.3119358074222668,0.99
+matched_h10,Caltech,Current statistics,Upward pulse,mild,1719,1000,0.002,0.002,0.0,0.773
+matched_h10,Caltech,Missingness only,Upward pulse,mild,1719,1000,0.021,0.021,0.0,0.0
+matched_h10,Caltech,Masked TCN,Upward pulse,mild,1719,1000,0.004,0.004,0.0,0.538
+matched_h10,Caltech,Forecast TCN,Upward pulse,mild,1719,1000,0.003,0.003,0.0,0.537
+matched_h10,Caltech,Local waveform,Upward pulse,mild,1719,1000,0.003,0.003,0.0,0.739
+matched_h10,Caltech,Current statistics,Upward pulse,strong,1719,1000,0.002,0.003,0.001002004008016032,0.911
+matched_h10,Caltech,Missingness only,Upward pulse,strong,1719,1000,0.021,0.021,0.0,0.0
+matched_h10,Caltech,Masked TCN,Upward pulse,strong,1719,1000,0.004,0.004,0.0,0.566
+matched_h10,Caltech,Forecast TCN,Upward pulse,strong,1719,1000,0.003,0.003,0.0,0.572
+matched_h10,Caltech,Local waveform,Upward pulse,strong,1719,1000,0.003,0.003,0.0,0.867
+matched_h10,Caltech,Current statistics,Oscillation,mild,1719,1000,0.002,0.002,0.0,0.889
+matched_h10,Caltech,Missingness only,Oscillation,mild,1719,1000,0.021,0.021,0.0,0.0
+matched_h10,Caltech,Masked TCN,Oscillation,mild,1719,1000,0.004,0.004,0.0,0.539
+matched_h10,Caltech,Forecast TCN,Oscillation,mild,1719,1000,0.003,0.003,0.0,0.62
+matched_h10,Caltech,Local waveform,Oscillation,mild,1719,1000,0.003,0.003,0.0,0.744
+matched_h10,Caltech,Current statistics,Oscillation,strong,1719,1000,0.002,0.006,0.004008016032064128,0.908
+matched_h10,Caltech,Missingness only,Oscillation,strong,1719,1000,0.021,0.021,0.0,0.0
+matched_h10,Caltech,Masked TCN,Oscillation,strong,1719,1000,0.004,0.004,0.0,0.657
+matched_h10,Caltech,Forecast TCN,Oscillation,strong,1719,1000,0.003,0.003,0.0,0.744
+matched_h10,Caltech,Local waveform,Oscillation,strong,1719,1000,0.003,0.013,0.010030090270812437,0.86
+strict_prefix,JPL,Current statistics,Interruption,mild,6148,1000,0.003,0.006,0.003009027081243731,0.714
+strict_prefix,JPL,Missingness only,Interruption,mild,6148,1000,0.005,0.005,0.0,0.0
+strict_prefix,JPL,Masked TCN,Interruption,mild,6148,1000,0.004,0.012,0.009036144578313253,0.411
+strict_prefix,JPL,Local waveform,Interruption,mild,6148,1000,0.003,0.231,0.22868605817452356,0.958
+strict_prefix,JPL,Current statistics,Interruption,strong,6148,1000,0.003,0.032,0.029087261785356068,0.931
+strict_prefix,JPL,Missingness only,Interruption,strong,6148,1000,0.005,0.005,0.0,0.0
+strict_prefix,JPL,Masked TCN,Interruption,strong,6148,1000,0.004,0.014,0.01104417670682731,0.505
+strict_prefix,JPL,Local waveform,Interruption,strong,6148,1000,0.003,0.407,0.40521564694082246,0.985
+strict_prefix,JPL,Current statistics,Upward pulse,mild,6148,1000,0.003,0.003,0.0,0.777
+strict_prefix,JPL,Missingness only,Upward pulse,mild,6148,1000,0.005,0.005,0.0,0.0
+strict_prefix,JPL,Masked TCN,Upward pulse,mild,6148,1000,0.004,0.004,0.0,0.562
+strict_prefix,JPL,Local waveform,Upward pulse,mild,6148,1000,0.003,0.003,0.0,0.877
+strict_prefix,JPL,Current statistics,Upward pulse,strong,6148,1000,0.003,0.01,0.007021063189568706,0.899
+strict_prefix,JPL,Missingness only,Upward pulse,strong,6148,1000,0.005,0.005,0.0,0.0
+strict_prefix,JPL,Masked TCN,Upward pulse,strong,6148,1000,0.004,0.002,0.0,0.588
+strict_prefix,JPL,Local waveform,Upward pulse,strong,6148,1000,0.003,0.003,0.0,0.929
+strict_prefix,JPL,Current statistics,Oscillation,mild,6148,1000,0.003,0.013,0.010030090270812437,0.975
+strict_prefix,JPL,Missingness only,Oscillation,mild,6148,1000,0.005,0.005,0.0,0.0
+strict_prefix,JPL,Masked TCN,Oscillation,mild,6148,1000,0.004,0.005,0.002008032128514056,0.374
+strict_prefix,JPL,Local waveform,Oscillation,mild,6148,1000,0.003,0.003,0.0,0.887
+strict_prefix,JPL,Current statistics,Oscillation,strong,6148,1000,0.003,0.164,0.16148445336008024,0.988
+strict_prefix,JPL,Missingness only,Oscillation,strong,6148,1000,0.005,0.005,0.0,0.0
+strict_prefix,JPL,Masked TCN,Oscillation,strong,6148,1000,0.004,0.012,0.009036144578313253,0.415
+strict_prefix,JPL,Local waveform,Oscillation,strong,6148,1000,0.003,0.124,0.1213640922768305,0.948
+matched_h10,JPL,Current statistics,Interruption,mild,6121,1000,0.005,0.006,0.0010050251256281408,0.717
+matched_h10,JPL,Missingness only,Interruption,mild,6121,1000,0.006,0.006,0.0,0.0
+matched_h10,JPL,Masked TCN,Interruption,mild,6121,1000,0.002,0.008,0.006012024048096192,0.462
+matched_h10,JPL,Forecast TCN,Interruption,mild,6121,1000,0.003,0.005,0.0020060180541624875,0.69
+matched_h10,JPL,Local waveform,Interruption,mild,6121,1000,0.003,0.225,0.2226680040120361,0.961
+matched_h10,JPL,Current statistics,Interruption,strong,6121,1000,0.005,0.053,0.04824120603015075,0.913
+matched_h10,JPL,Missingness only,Interruption,strong,6121,1000,0.006,0.006,0.0,0.0
+matched_h10,JPL,Masked TCN,Interruption,strong,6121,1000,0.002,0.016,0.014028056112224449,0.517
+matched_h10,JPL,Forecast TCN,Interruption,strong,6121,1000,0.003,0.007,0.004012036108324975,0.783
+matched_h10,JPL,Local waveform,Interruption,strong,6121,1000,0.003,0.397,0.39518555667001004,0.985
+matched_h10,JPL,Current statistics,Upward pulse,mild,6121,1000,0.005,0.006,0.0010050251256281408,0.788
+matched_h10,JPL,Missingness only,Upward pulse,mild,6121,1000,0.006,0.006,0.0,0.0
+matched_h10,JPL,Masked TCN,Upward pulse,mild,6121,1000,0.002,0.001,0.0,0.572
+matched_h10,JPL,Forecast TCN,Upward pulse,mild,6121,1000,0.003,0.003,0.0,0.515
+matched_h10,JPL,Local waveform,Upward pulse,mild,6121,1000,0.003,0.003,0.0,0.885
+matched_h10,JPL,Current statistics,Upward pulse,strong,6121,1000,0.005,0.009,0.004020100502512563,0.956
+matched_h10,JPL,Missingness only,Upward pulse,strong,6121,1000,0.006,0.006,0.0,0.0
+matched_h10,JPL,Masked TCN,Upward pulse,strong,6121,1000,0.002,0.001,0.0,0.595
+matched_h10,JPL,Forecast TCN,Upward pulse,strong,6121,1000,0.003,0.003,0.0,0.535
+matched_h10,JPL,Local waveform,Upward pulse,strong,6121,1000,0.003,0.003,0.0,0.929
+matched_h10,JPL,Current statistics,Oscillation,mild,6121,1000,0.005,0.009,0.004020100502512563,0.975
+matched_h10,JPL,Missingness only,Oscillation,mild,6121,1000,0.006,0.006,0.0,0.0
+matched_h10,JPL,Masked TCN,Oscillation,mild,6121,1000,0.002,0.006,0.004008016032064128,0.405
+matched_h10,JPL,Forecast TCN,Oscillation,mild,6121,1000,0.003,0.003,0.0,0.589
+matched_h10,JPL,Local waveform,Oscillation,mild,6121,1000,0.003,0.003,0.0,0.89
+matched_h10,JPL,Current statistics,Oscillation,strong,6121,1000,0.005,0.15,0.1457286432160804,0.99
+matched_h10,JPL,Missingness only,Oscillation,strong,6121,1000,0.006,0.006,0.0,0.0
+matched_h10,JPL,Masked TCN,Oscillation,strong,6121,1000,0.002,0.008,0.006012024048096192,0.456
+matched_h10,JPL,Forecast TCN,Oscillation,strong,6121,1000,0.003,0.005,0.0020060180541624875,0.705
+matched_h10,JPL,Local waveform,Oscillation,strong,6121,1000,0.003,0.1,0.09729187562688064,0.951

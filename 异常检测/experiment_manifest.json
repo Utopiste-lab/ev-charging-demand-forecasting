@@ -1,0 +1,209 @@
+{
+  "protocol": {
+    "seed": 17,
+    "alert_budget": 0.01,
+    "paired_limit_per_site": 1000,
+    "device": "cuda",
+    "bfloat16": true,
+    "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+    "sklearn": "1.8.0",
+    "numpy": "2.4.4",
+    "pytorch": "2.8.0+cu128",
+    "exploratory_after_initial_test": [
+      "Local waveform"
+    ]
+  },
+  "frozen_files": {
+    "4/config/self_supervised_benchmark.yaml": "8b9cc4160bd44ca0867f21b0e8a0d2abdf908cd29c2627bc1bb36cfeebb0ca7a",
+    "4/results/tables/self_supervised_benchmark/cohorts/Caltech/train/ready.json": "97e86c9dd02d50297fd6dd6f6f4b2b700affaf265fa86b38bdb4e766dbb6f5b7",
+    "4/results/tables/self_supervised_benchmark/cohorts/Caltech/validation/ready.json": "76ec6038f930662998621ddcbe79491cd8af85596db8a252e6178d957e4ef22d",
+    "4/results/tables/self_supervised_benchmark/cohorts/Caltech/test/ready.json": "6cd060393831e206e50705283a3129dcb2592486a7e1f0e76ef6afde58936a90",
+    "4/results/tables/self_supervised_benchmark/cohorts/JPL/train/ready.json": "522a29165cb62d1238aa24dcef2fa74c6ab109db92507ca78deda69f45832a51",
+    "4/results/tables/self_supervised_benchmark/cohorts/JPL/validation/ready.json": "60c42fe78296a65cc75a169f6e46e871df1911d6fde2c6ea2b9cbe420e9dfd87",
+    "4/results/tables/self_supervised_benchmark/cohorts/JPL/test/ready.json": "07526aa9693f5acad90f8c0dc283b9bd742ec5350920b953c80e30654ed5dfed",
+    "4/models/self_supervised_benchmark/runs/A_Caltech_TCN_masked_full_17/best.pt": "f15c07aa2176182cd433690693ef155439290b527e47a41f3c6665a048f9fbc9",
+    "4/models/self_supervised_benchmark/runs/A_Caltech_TCN_masked_full_17/embeddings_train.npz": "fc2021a9bb871089e45c4b07503040ea6c51a3428c7fd2f5f91a8cc1be7f4a51",
+    "4/models/self_supervised_benchmark/runs/A_Caltech_TCN_masked_full_17/embeddings_validation.npz": "898ce6fdfed8520950343197abe41191ce936c9f7831f2b90edb9fae211b9869",
+    "4/models/self_supervised_benchmark/runs/A_Caltech_TCN_masked_full_17/embeddings_test.npz": "cf87813f390ef7cbe81e311fc10e9faf3b07ac4e25bffc962be17ee901470a28",
+    "4/models/self_supervised_benchmark/runs/A_JPL_TCN_masked_full_17/best.pt": "164c8085fb2d84a63c540c79be9a9b53ada75f1b7e91038814cde6f6d6450155",
+    "4/models/self_supervised_benchmark/runs/A_JPL_TCN_masked_full_17/embeddings_train.npz": "77ffe095e8b21c64ceae710f81419dbf84ec14c8763f698fefb91141c7339d84",
+    "4/models/self_supervised_benchmark/runs/A_JPL_TCN_masked_full_17/embeddings_validation.npz": "f5d9dbd6046ee41b3298de52510d8892df48c4cea63377e2f72707741060f116",
+    "4/models/self_supervised_benchmark/runs/A_JPL_TCN_masked_full_17/embeddings_test.npz": "7cb2a1caeae93af6107fe5de460ab4fd90a925917479333a2b8c4be6b4386450",
+    "4/models/self_supervised_benchmark/runs/B_Caltech_TCN_forecast_full_17/best.pt": "079d6a6db8ec0ff9da3b606485420e3884bc1801203bc731c5cd8bcf32196a4f",
+    "4/models/self_supervised_benchmark/runs/B_Caltech_TCN_forecast_full_17/embeddings_train.npz": "e19be3bbdd6ec08f409b6a7d5e9fba8ad2ec1d75a43967fa86d29758fe1c4103",
+    "4/models/self_supervised_benchmark/runs/B_Caltech_TCN_forecast_full_17/embeddings_validation.npz": "004ec4d405015e81043c73a8f738449c307a6c72ab4b24abae0e3c420b9eeba7",
+    "4/models/self_supervised_benchmark/runs/B_Caltech_TCN_forecast_full_17/embeddings_test.npz": "c90ccc3ffb69d0164cb24285967871045f1aed888d539dd4d5088994b1eda3eb",
+    "4/models/self_supervised_benchmark/runs/B_JPL_TCN_forecast_full_17/best.pt": "22f3cf27e06878baa68682a0d162a14c582de734c0acb9b6532fd93595f6208f",
+    "4/models/self_supervised_benchmark/runs/B_JPL_TCN_forecast_full_17/embeddings_train.npz": "d697d1f819b8958eaf6f68917dc2b0b79ff70187f7113fec5680d4d5e395a8e0",
+    "4/models/self_supervised_benchmark/runs/B_JPL_TCN_forecast_full_17/embeddings_validation.npz": "9280e5676ecd8138bdcf7d3cc589f1b0ed0df5b1301efd260bf4a5c460e453d6",
+    "4/models/self_supervised_benchmark/runs/B_JPL_TCN_forecast_full_17/embeddings_test.npz": "2b70a5eedcf2bf327e62609c37b09c13c129b9f1254a7213f851ecfca8d0fe29"
+  },
+  "inputs": [
+    {
+      "site": "Caltech",
+      "cohort": "strict_prefix",
+      "spec": {
+        "Masked TCN": "A_Caltech_TCN_masked_full_17"
+      },
+      "partitions": {
+        "train": {
+          "records": 22732,
+          "ordered_id_sha256": "8e8c93f73f6c1826fd9d311eb8739336ecd5d582f91ff22b45778e126e8f2a9b"
+        },
+        "validation": {
+          "records": 3042,
+          "ordered_id_sha256": "f994a067457241bb70478232569f5aff07d72e0e39c8431071dc9a7e08e5f021"
+        },
+        "test": {
+          "records": 1915,
+          "ordered_id_sha256": "f60e498992ffab1bb3e722ca019359436edf50d4a92d7d643a3c5b2d01f40513"
+        }
+      },
+      "embedding_sources": {
+        "train/Masked TCN": {
+          "mode": "archive",
+          "replay_max_abs_delta": 0.0
+        },
+        "validation/Masked TCN": {
+          "mode": "archive",
+          "replay_max_abs_delta": 0.0
+        },
+        "test/Masked TCN": {
+          "mode": "archive",
+          "replay_max_abs_delta": 0.0
+        }
+      }
+    },
+    {
+      "site": "Caltech",
+      "cohort": "matched_h10",
+      "spec": {
+        "Masked TCN": "A_Caltech_TCN_masked_full_17",
+        "Forecast TCN": "B_Caltech_TCN_forecast_full_17"
+      },
+      "partitions": {
+        "train": {
+          "records": 22167,
+          "ordered_id_sha256": "3e16cda3f24b869fd6b6a4c7f9c2fb76d5af9f637cd90ba8f91efa1bd28f829c"
+        },
+        "validation": {
+          "records": 2976,
+          "ordered_id_sha256": "994d9ccc2614255baa601de3c01986e4290eb8c3e9fac27d71ef4847fab11f31"
+        },
+        "test": {
+          "records": 1856,
+          "ordered_id_sha256": "e143a5e2eed68e93e48b80174d03509103a76241dfbb852ef4257d3e92ddfcae"
+        }
+      },
+      "embedding_sources": {
+        "train/Masked TCN": {
+          "mode": "archive",
+          "replay_max_abs_delta": 0.0
+        },
+        "train/Forecast TCN": {
+          "mode": "archive",
+          "replay_max_abs_delta": 0.0
+        },
+        "validation/Masked TCN": {
+          "mode": "archive",
+          "replay_max_abs_delta": 0.0
+        },
+        "validation/Forecast TCN": {
+          "mode": "archive",
+          "replay_max_abs_delta": 0.0
+        },
+        "test/Masked TCN": {
+          "mode": "archive",
+          "replay_max_abs_delta": 0.0
+        },
+        "test/Forecast TCN": {
+          "mode": "archive",
+          "replay_max_abs_delta": 0.0
+        }
+      }
+    },
+    {
+      "site": "JPL",
+      "cohort": "strict_prefix",
+      "spec": {
+        "Masked TCN": "A_JPL_TCN_masked_full_17"
+      },
+      "partitions": {
+        "train": {
+          "records": 15573,
+          "ordered_id_sha256": "5c276219c9da4745d96aa6d68f9a166e4db78a1c693e4fa1b46214364176d790"
+        },
+        "validation": {
+          "records": 5305,
+          "ordered_id_sha256": "d2cc194fdb7ceefd9cb4d789c20eae7540b15524e678c1e9b3c1777ad97592b6"
+        },
+        "test": {
+          "records": 6396,
+          "ordered_id_sha256": "33064a453c3c00635faf8078695167d30eefc7e72f046595a76af0e056bf8a1c"
+        }
+      },
+      "embedding_sources": {
+        "train/Masked TCN": {
+          "mode": "archive",
+          "replay_max_abs_delta": 0.0
+        },
+        "validation/Masked TCN": {
+          "mode": "archive",
+          "replay_max_abs_delta": 0.0
+        },
+        "test/Masked TCN": {
+          "mode": "archive",
+          "replay_max_abs_delta": 0.0
+        }
+      }
+    },
+    {
+      "site": "JPL",
+      "cohort": "matched_h10",
+      "spec": {
+        "Masked TCN": "A_JPL_TCN_masked_full_17",
+        "Forecast TCN": "B_JPL_TCN_forecast_full_17"
+      },
+      "partitions": {
+        "train": {
+          "records": 15466,
+          "ordered_id_sha256": "2edeadd908c3e73644fdab8f9826fe39ea93fa97afb950cf607e56bd2eda0f28"
+        },
+        "validation": {
+          "records": 5286,
+          "ordered_id_sha256": "e1e3a8f96bbdd0443bb11a89a27939f476c4021d5fc60e669db41c8d5153c0a1"
+        },
+        "test": {
+          "records": 6365,
+          "ordered_id_sha256": "319486b7df34543a9ee9d26363c3e0246a95697642d8cbceb27774ad9ff174d1"
+        }
+      },
+      "embedding_sources": {
+        "train/Masked TCN": {
+          "mode": "archive",
+          "replay_max_abs_delta": 0.0
+        },
+        "train/Forecast TCN": {
+          "mode": "archive",
+          "replay_max_abs_delta": 0.0
+        },
+        "validation/Masked TCN": {
+          "mode": "archive",
+          "replay_max_abs_delta": 0.0
+        },
+        "validation/Forecast TCN": {
+          "mode": "archive",
+          "replay_max_abs_delta": 0.0
+        },
+        "test/Masked TCN": {
+          "mode": "archive",
+          "replay_max_abs_delta": 0.0
+        },
+        "test/Forecast TCN": {
+          "mode": "archive",
+          "replay_max_abs_delta": 0.0
+        }
+      }
+    }
+  ]
+}
